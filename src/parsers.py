@@ -1,6 +1,8 @@
 import math
 import re
 
+from .named_colors import NAMED_COLORS
+
 # ── Format detection ──────────────────────────────────────────────────────────
 
 _PATTERNS = {
@@ -18,6 +20,8 @@ _PATTERNS = {
 
 def detect_format(color):
     color = color.strip()
+    if color.lower() in NAMED_COLORS:
+        return "named"
     for fmt, pattern in _PATTERNS.items():
         if pattern.match(color):
             return fmt
@@ -226,6 +230,9 @@ def parse_to_rgb(color):
     color = color.strip()
     fmt = detect_format(color)
 
+    if fmt == "named":
+        return NAMED_COLORS[color.lower()]
+
     if fmt == "hex":
         hex_str = color.replace("#", "")
         if len(hex_str) == 3:
@@ -274,9 +281,15 @@ def parse_to_rgb(color):
 def rgb_to_format(r, g, b, a, fmt, original=None):
     """
     Convert (r, g, b, a) back to the given format string.
-    `original` is the original input string (used to preserve % notation in oklch).
+    `original` is the original input string (used to preserve % notation in oklch,
+    the digit count in hex, and the keyword in named).
     """
     alpha_str = f" / {a}"
+
+    if fmt == "named":
+        if a == 1 and original:
+            return original
+        return f"rgba({r}, {g}, {b}, {a})"
 
     if fmt == "hex":
         original_len = len(original.replace("#", "")) if original else 6
