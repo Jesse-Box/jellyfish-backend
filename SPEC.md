@@ -156,8 +156,10 @@ percentage.
 - Open, merge, or close a pull request.
 - Commit secrets. Note `src/app.py:9` already contains a hardcoded Sentry DSN — leave it
   exactly as is; rotating it is out of scope and not a decision for this change.
-- Commit `venv/` or `__pycache__/` contents, or `git add -A` from the repo root. Both are
-  already tracked despite `.gitignore:1-2`; do not add to them and do not remove them here.
+- Commit `venv/` or `__pycache__/` contents, or `git add -A` from the repo root. Exactly
+  one artefact is tracked against `.gitignore:1-2` — `__pycache__/app.cpython-313.pyc`;
+  `venv/` is not tracked at all, though it exists on disk. Do not add to either, and do not
+  remove the tracked file here.
 - Weaken, skip, or delete a test to reach green.
 
 ## Success Criteria
@@ -191,7 +193,8 @@ percentage.
   trace and profile sampling.
 - **Dead code** — `is_valid_hex` and `normalize_hex` (`src/validation.py:4,20`) have no
   callers.
-- **Committed `venv/` and `dist`-style artefacts** tracked against `.gitignore`.
+- **One tracked build artefact** — `__pycache__/app.cpython-313.pyc`, committed against
+  `.gitignore:1-2`. `venv/` is present on disk but untracked.
 - **CI** — no `.github/` exists. A workflow running this suite on push is the natural
   follow-up, and the reason the suite is worth having.
 
