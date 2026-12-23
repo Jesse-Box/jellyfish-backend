@@ -50,11 +50,11 @@ def test_hex_six_digit_returns_translucent_rgba(post_colors):
 @pytest.mark.parametrize(
     "color, expected_rgba",
     [
-        ("#ff0000", "#f80000"),
-        ("#f00", "#f80000"),
+        ("#ff0000", "#ff0000"),
+        ("#f00", "#ff0000"),
         ("#808080", "rgba(0, 0, 0, 0.5)"),
-        ("#f00f", "#f80000ff"),
-        ("#ff0000ff", "#f80000ff"),
+        ("#f00f", "#ff0000ff"),
+        ("#ff0000ff", "#ff0000ff"),
         ("#80808080", "#00000080"),
     ],
 )
@@ -65,13 +65,14 @@ def test_hex_branch_output_notation(post_colors, color, expected_rgba):
     assert response.get_json()["results"][0]["rgba"] == expected_rgba
 
 
+PINNED_COLORS = ["#ff0000", "#0000ff", "#808080", "#336699"]
+
+
 @pytest.mark.parametrize(
     "color, expected_values",
     [
-        ("#ff0000", {"r": 248, "g": 0, "b": 0, "a": 1}),
-        ("#0000ff", {"r": 0, "g": 0, "b": 248, "a": 1}),
-        ("#808080", {"r": 0, "g": 0, "b": 0, "a": 0.5}),
-        ("#336699", {"r": 0, "g": 64, "b": 128, "a": 0.8}),
+        ("#ff0000", {"r": 255, "g": 0, "b": 0, "a": 1}),
+        ("#0000ff", {"r": 0, "g": 0, "b": 255, "a": 1}),
     ],
 )
 def test_rgba_values_are_numerically_pinned(post_colors, color, expected_values):
@@ -82,22 +83,34 @@ def test_rgba_values_are_numerically_pinned(post_colors, color, expected_values)
 
 
 @pytest.mark.parametrize(
-    "color, expected_values",
+    "color, expected_alpha",
     [
-        ("#808080", {"r": 0, "g": 0, "b": 0, "a": 0.5}),
-        ("#336699", {"r": 0, "g": 64, "b": 128, "a": 0.8}),
+        ("#808080", 0.5),
+        ("#336699", 0.8),
     ],
 )
-def test_pinned_values_reconstruct_the_requested_color(post_colors, color, expected_values):
+def test_alpha_is_pinned_where_channels_are_not_unique(post_colors, color, expected_alpha):
+    response = post_colors(color)
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["rgbaValues"]["a"] == expected_alpha
+
+
+@pytest.mark.parametrize("color", PINNED_COLORS)
+def test_pinned_values_reconstruct_the_requested_color(post_colors, color):
     from src.colors import blend_channel
     from src.parsers import parse_to_rgb
 
+    response = post_colors(color)
+
+    assert response.status_code == 200, response.get_json()
+
+    values = response.get_json()["results"][0]["rgbaValues"]
     target = parse_to_rgb(color)
     background = parse_to_rgb("#ffffff")
-    alpha = expected_values["a"]
 
     blended = tuple(
-        blend_channel(background[index], expected_values[channel], alpha)
+        blend_channel(background[index], values[channel], values["a"])
         for index, channel in enumerate(("r", "g", "b"))
     )
 

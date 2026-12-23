@@ -20,19 +20,19 @@ def find_best_rgba_match(target_rgb, background_rgb, alpha_steps=100):
             fg_exact = (target_rgb[j] - (1 - alpha) * background_rgb[j]) / alpha
             optimal_fg.append(fg_exact)
 
-        # Find the nearest quantized RGB values (multiples of 8) to test
+        # Find the nearest integer RGB values to test
         # We'll test a small 3x3x3 grid around the optimal point
-        center_r = max(0, min(248, round(optimal_fg[0] / 8) * 8))
-        center_g = max(0, min(248, round(optimal_fg[1] / 8) * 8))
-        center_b = max(0, min(248, round(optimal_fg[2] / 8) * 8))
+        center_r = max(0, min(255, round(optimal_fg[0])))
+        center_g = max(0, min(255, round(optimal_fg[1])))
+        center_b = max(0, min(255, round(optimal_fg[2])))
 
         # Test candidates in a 3x3x3 grid around the center
-        for r_offset in [-8, 0, 8]:
-            for g_offset in [-8, 0, 8]:
-                for b_offset in [-8, 0, 8]:
-                    r = max(0, min(248, center_r + r_offset))
-                    g = max(0, min(248, center_g + g_offset))
-                    b = max(0, min(248, center_b + b_offset))
+        for r_offset in [-1, 0, 1]:
+            for g_offset in [-1, 0, 1]:
+                for b_offset in [-1, 0, 1]:
+                    r = max(0, min(255, center_r + r_offset))
+                    g = max(0, min(255, center_g + g_offset))
+                    b = max(0, min(255, center_b + b_offset))
 
                     blended = [
                         blend_channel(background_rgb[0], r, alpha),
@@ -57,7 +57,7 @@ def find_best_rgba_match(target_rgb, background_rgb, alpha_steps=100):
                             alpha_formatted = 1
                         best_match = [r, g, b, alpha_formatted]
 
-                    if error < 2:
+                    if error == 0:
                         return best_match
     return best_match
 
