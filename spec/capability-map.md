@@ -42,3 +42,11 @@ colorFormat: "named" | "hex" | "rgb" | "hsl" | "hwb" | "lab" | "lch" | "oklab" |
   accepted by the operator: once `backend-format-contract` ships, the deployed frontend
   stops working, because `src/App.jsx:34-40` sends no `colorFormat`. This is a hobby
   project and deploy ordering is explicitly not a concern.
+
+## Related, not part of this initiative
+
+- **`backend-search-accuracy`** (`SPEC-backend-search-accuracy.md`) — replaces the
+  multiple-of-8 quantisation in `find_best_rgba_match` so results reconstruct their target
+  exactly. Independent of `colorFormat`, but it deliberately changes `rgbaValues` for most
+  inputs, so it interacts with the byte-identical criteria in both module specs above. See
+  that spec's closing note.
