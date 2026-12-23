@@ -17,6 +17,8 @@ _PATTERNS = {
     "lab":    re.compile(r"^lab\(", re.IGNORECASE),
 }
 
+COLOR_FORMATS = ("named", "hex", "rgb", "hsl", "hwb", "lab", "lch", "oklab", "oklch")
+
 
 def detect_format(color):
     color = color.strip()
@@ -26,6 +28,10 @@ def detect_format(color):
         if pattern.match(color):
             return fmt
     return None
+
+
+def normalize_format(fmt):
+    return "rgb" if fmt == "rgba" else fmt
 
 
 def is_valid_color(color):

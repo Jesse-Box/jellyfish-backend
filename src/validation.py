@@ -1,4 +1,4 @@
-from .parsers import is_valid_color
+from .parsers import COLOR_FORMATS, detect_format, is_valid_color, normalize_format
 
 
 def is_valid_hex(color):
@@ -35,6 +35,7 @@ def validate_request(request):
 
     background_color = data.get("backgroundColor")
     foreground_color = data.get("foregroundColor")
+    color_format = data.get("colorFormat")
 
     if not background_color:
         return "backgroundColor is required"
@@ -42,11 +43,30 @@ def validate_request(request):
     if not foreground_color:
         return "foregroundColor is required"
 
+    if not color_format:
+        return "colorFormat is required"
+
+    if color_format not in COLOR_FORMATS:
+        expected = ", ".join(COLOR_FORMATS)
+        return f"Invalid colorFormat: {color_format}. Expected one of: {expected}"
+
     if not is_valid_color(background_color):
         return f"Invalid backgroundColor format: {background_color}"
 
+    if normalize_format(detect_format(background_color)) != color_format:
+        return (
+            f"backgroundColor does not match colorFormat "
+            f"'{color_format}': {background_color}"
+        )
 
-def validate_foreground_list(foreground_list):
+
+def validate_foreground_list(foreground_list, color_format):
     for i, color in enumerate(foreground_list):
         if not is_valid_color(color):
             return f"Invalid foregroundColor format at index {i}: {color}"
+
+        if normalize_format(detect_format(color)) != color_format:
+            return (
+                f"foregroundColor at index {i} does not match colorFormat "
+                f"'{color_format}': {color}"
+            )
