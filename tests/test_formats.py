@@ -1,0 +1,142 @@
+import pytest
+
+FORMAT_CASES = [
+    ("hex-3", "#f00"),
+    ("hex-4", "#f00f"),
+    ("hex-6", "#ff0000"),
+    ("hex-8", "#ff0000ff"),
+    ("rgba", "rgba(255, 0, 0, 1)"),
+    ("rgb", "rgb(255 0 0)"),
+    ("hsl", "hsl(0 100% 50%)"),
+    ("hwb", "hwb(0 0% 0%)"),
+    ("oklch", "oklch(62.8% 0.2577 29.23)"),
+    ("oklab", "oklab(62.8% 0.2248 0.1258)"),
+    ("lch", "lch(54.29 106.84 40.86)"),
+    ("lab", "lab(54.29 80.81 69.89)"),
+]
+
+
+@pytest.mark.parametrize(
+    "case, color", FORMAT_CASES, ids=[case for case, _ in FORMAT_CASES]
+)
+def test_supported_format_returns_well_formed_result(post_colors, case, color):
+    response = post_colors(color)
+
+    assert response.status_code == 200, response.get_json()
+
+    result = response.get_json()["results"][0]
+
+    assert result["original"] == color
+
+    values = result["rgbaValues"]
+    for channel in ("r", "g", "b"):
+        assert isinstance(values[channel], int)
+        assert 0 <= values[channel] <= 255
+    assert isinstance(values["a"], (int, float))
+    assert not isinstance(values["a"], bool)
+    assert 0 < values["a"] <= 1
+
+    assert isinstance(result["rgba"], str)
+    assert result["rgba"]
+
+
+def test_hex_six_digit_returns_translucent_rgba(post_colors):
+    response = post_colors("#ff0000")
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["original"] == "#ff0000"
+
+
+@pytest.mark.parametrize(
+    "color, expected_rgba",
+    [
+        ("#ff0000", "#f80000"),
+        ("#f00", "#f80000"),
+        ("#808080", "rgba(0, 0, 0, 0.5)"),
+        ("#f00f", "#f80000ff"),
+        ("#ff0000ff", "#f80000ff"),
+        ("#80808080", "#00000080"),
+    ],
+)
+def test_hex_branch_output_notation(post_colors, color, expected_rgba):
+    response = post_colors(color)
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["rgba"] == expected_rgba
+
+
+@pytest.mark.parametrize(
+    "color, expected_values",
+    [
+        ("#ff0000", {"r": 248, "g": 0, "b": 0, "a": 1}),
+        ("#0000ff", {"r": 0, "g": 0, "b": 248, "a": 1}),
+        ("#808080", {"r": 0, "g": 0, "b": 0, "a": 0.5}),
+        ("#336699", {"r": 0, "g": 64, "b": 128, "a": 0.8}),
+    ],
+)
+def test_rgba_values_are_numerically_pinned(post_colors, color, expected_values):
+    response = post_colors(color)
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["rgbaValues"] == expected_values
+
+
+@pytest.mark.parametrize(
+    "color, expected_values",
+    [
+        ("#808080", {"r": 0, "g": 0, "b": 0, "a": 0.5}),
+        ("#336699", {"r": 0, "g": 64, "b": 128, "a": 0.8}),
+    ],
+)
+def test_pinned_values_reconstruct_the_requested_color(post_colors, color, expected_values):
+    from src.colors import blend_channel
+    from src.parsers import parse_to_rgb
+
+    target = parse_to_rgb(color)
+    background = parse_to_rgb("#ffffff")
+    alpha = expected_values["a"]
+
+    blended = tuple(
+        blend_channel(background[index], expected_values[channel], alpha)
+        for index, channel in enumerate(("r", "g", "b"))
+    )
+
+    assert blended == target
+
+
+def test_scalar_foreground_returns_single_result(post_colors):
+    response = post_colors("#ff0000")
+
+    assert response.status_code == 200, response.get_json()
+
+    body = response.get_json()
+    assert body["status"] == "success"
+    assert body["backgroundColor"] == "#ffffff"
+    assert len(body["results"]) == 1
+    assert body["results"][0]["original"] == "#ff0000"
+
+
+def test_list_foreground_returns_one_result_per_color(post_colors):
+    colors = ["#ff0000", "hsl(0 100% 50%)", "#f00f"]
+
+    response = post_colors(colors)
+
+    assert response.status_code == 200, response.get_json()
+
+    results = response.get_json()["results"]
+    assert len(results) == len(colors)
+    assert [result["original"] for result in results] == colors
+
+
+def test_hex_background_with_hex_foreground_does_not_error(post_colors):
+    response = post_colors("#0c0b0d", background="#F7F7FF")
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["original"] == "#0c0b0d"
+
+
+def test_invalid_foreground_is_rejected_without_server_error(post_colors):
+    response = post_colors("not-a-color")
+
+    assert response.status_code == 400
+    assert "Invalid foregroundColor format" in response.get_json()["error"]

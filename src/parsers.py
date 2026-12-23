@@ -279,7 +279,7 @@ def rgb_to_format(r, g, b, a, fmt, original=None):
     alpha_str = f" / {a}"
 
     if fmt == "hex":
-        original_len = len(color.replace("#", "")) if original else 6
+        original_len = len(original.replace("#", "")) if original else 6
         if original_len in (4, 8):
             alpha_hex = round(a * 255)
             return f"#{r:02x}{g:02x}{b:02x}{alpha_hex:02x}"
