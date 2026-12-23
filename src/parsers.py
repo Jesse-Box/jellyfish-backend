@@ -35,7 +35,15 @@ def normalize_format(fmt):
 
 
 def is_valid_color(color):
-    return detect_format(color) is not None
+    if detect_format(color) is None:
+        return False
+
+    try:
+        parse_to_rgb(color)
+    except Exception:
+        return False
+
+    return True
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
