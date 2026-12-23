@@ -61,7 +61,8 @@ def process_colors():
             if isinstance(foreground_color, list)
             else [foreground_color]
         )
-        error = validate_foreground_list(foreground_list)
+        color_format = request.get_json().get("colorFormat")
+        error = validate_foreground_list(foreground_list, color_format)
         if error:
             return jsonify({"error": error, "status": "error"}), 400
 

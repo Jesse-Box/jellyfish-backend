@@ -1,26 +1,44 @@
 import pytest
 
+WHITE_PER_FORMAT = {
+    "named": "white",
+    "hex": "#ffffff",
+    "rgb": "rgb(255 255 255)",
+    "hsl": "hsl(0 0% 100%)",
+    "hwb": "hwb(0 100% 0%)",
+    "lab": "lab(100 0 0)",
+    "lch": "lch(100 0 0)",
+    "oklab": "oklab(100% 0 0)",
+    "oklch": "oklch(100% 0 0)",
+}
+
 FORMAT_CASES = [
-    ("hex-3", "#f00"),
-    ("hex-4", "#f00f"),
-    ("hex-6", "#ff0000"),
-    ("hex-8", "#ff0000ff"),
-    ("rgba", "rgba(255, 0, 0, 1)"),
-    ("rgb", "rgb(255 0 0)"),
-    ("hsl", "hsl(0 100% 50%)"),
-    ("hwb", "hwb(0 0% 0%)"),
-    ("oklch", "oklch(62.8% 0.2577 29.23)"),
-    ("oklab", "oklab(62.8% 0.2248 0.1258)"),
-    ("lch", "lch(54.29 106.84 40.86)"),
-    ("lab", "lab(54.29 80.81 69.89)"),
+    ("hex-3", "#f00", "hex"),
+    ("hex-4", "#f00f", "hex"),
+    ("hex-6", "#ff0000", "hex"),
+    ("hex-8", "#ff0000ff", "hex"),
+    ("rgba", "rgba(255, 0, 0, 1)", "rgb"),
+    ("rgb", "rgb(255 0 0)", "rgb"),
+    ("hsl", "hsl(0 100% 50%)", "hsl"),
+    ("hwb", "hwb(0 0% 0%)", "hwb"),
+    ("oklch", "oklch(62.8% 0.2577 29.23)", "oklch"),
+    ("oklab", "oklab(62.8% 0.2248 0.1258)", "oklab"),
+    ("lch", "lch(54.29 106.84 40.86)", "lch"),
+    ("lab", "lab(54.29 80.81 69.89)", "lab"),
 ]
 
 
 @pytest.mark.parametrize(
-    "case, color", FORMAT_CASES, ids=[case for case, _ in FORMAT_CASES]
+    "case, color, color_format",
+    FORMAT_CASES,
+    ids=[case for case, _, _ in FORMAT_CASES],
 )
-def test_supported_format_returns_well_formed_result(post_colors, case, color):
-    response = post_colors(color)
+def test_supported_format_returns_well_formed_result(
+    post_colors, case, color, color_format
+):
+    response = post_colors(
+        color, background=WHITE_PER_FORMAT[color_format], color_format=color_format
+    )
 
     assert response.status_code == 200, response.get_json()
 
@@ -130,7 +148,7 @@ def test_scalar_foreground_returns_single_result(post_colors):
 
 
 def test_list_foreground_returns_one_result_per_color(post_colors):
-    colors = ["#ff0000", "hsl(0 100% 50%)", "#f00f"]
+    colors = ["#ff0000", "#00ff00", "#f00f"]
 
     response = post_colors(colors)
 
@@ -149,7 +167,7 @@ def test_hex_background_with_hex_foreground_does_not_error(post_colors):
 
 
 def test_invalid_foreground_is_rejected_without_server_error(post_colors):
-    response = post_colors("not-a-color")
+    response = post_colors("not-a-color", color_format="hex")
 
     assert response.status_code == 400
     assert "Invalid foregroundColor format" in response.get_json()["error"]

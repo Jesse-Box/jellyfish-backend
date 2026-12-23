@@ -70,7 +70,7 @@ def test_rejected_keywords_are_not_detected(keyword):
 
 @pytest.mark.parametrize("name", ["red", "white", "rebeccapurple", "cornflowerblue"])
 def test_named_foreground_returns_well_formed_result(post_colors, name):
-    response = post_colors(name)
+    response = post_colors(name, background="white")
 
     assert response.status_code == 200, response.get_json()
 
@@ -97,17 +97,20 @@ def test_named_background_with_named_foreground(post_colors):
     assert body["results"][0]["original"] == "red"
 
 
-def test_named_background_with_hex_foreground(post_colors):
-    response = post_colors("#ff0000", background="red")
+def test_named_background_with_hex_foreground_is_rejected(post_colors):
+    response = post_colors("#ff0000", background="red", color_format="hex")
 
-    assert response.status_code == 200, response.get_json()
-    assert response.get_json()["results"][0]["original"] == "#ff0000"
+    assert response.status_code == 400
+    assert (
+        "backgroundColor does not match colorFormat 'hex': red"
+        in response.get_json()["error"]
+    )
 
 
 @pytest.mark.parametrize("spelling", ["RED", "Red"])
 def test_uppercase_spellings_match_lowercase_values(post_colors, spelling):
-    upper = post_colors(spelling)
-    lower = post_colors("red")
+    upper = post_colors(spelling, background="white")
+    lower = post_colors("red", background="white")
 
     assert upper.status_code == 200, upper.get_json()
     assert upper.get_json()["results"][0]["rgbaValues"] == (
@@ -116,9 +119,9 @@ def test_uppercase_spellings_match_lowercase_values(post_colors, spelling):
 
 
 def test_named_color_in_a_multi_entry_foreground_list(post_colors):
-    colors = ["#ff0000", "red", "hsl(0 100% 50%)", "rebeccapurple"]
+    colors = ["red", "rebeccapurple", "cornflowerblue"]
 
-    response = post_colors(colors)
+    response = post_colors(colors, background="white")
 
     assert response.status_code == 200, response.get_json()
 
@@ -152,7 +155,7 @@ def test_translucent_named_color_returns_rgba(post_colors):
 
 @pytest.mark.parametrize("keyword", REJECTED_KEYWORDS)
 def test_rejected_keyword_as_foreground_returns_400(post_colors, keyword):
-    response = post_colors(keyword)
+    response = post_colors(keyword, color_format="hex")
 
     assert response.status_code == 400
     assert f"Invalid foregroundColor format at index 0: {keyword}" in (
@@ -169,7 +172,7 @@ def test_rejected_keyword_as_background_returns_400(post_colors, keyword):
 
 
 def test_non_color_word_as_foreground_returns_400(post_colors):
-    response = post_colors("banana")
+    response = post_colors("banana", color_format="hex")
 
     assert response.status_code == 400
     assert "Invalid foregroundColor format at index 0: banana" in (

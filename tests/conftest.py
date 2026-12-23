@@ -22,10 +22,20 @@ def client():
 
 @pytest.fixture
 def post_colors(client):
-    def _post(foreground, background="#ffffff"):
+    from src.parsers import detect_format, normalize_format
+
+    def _post(foreground, background="#ffffff", color_format=None):
+        if color_format is None:
+            first = foreground[0] if isinstance(foreground, list) else foreground
+            color_format = normalize_format(detect_format(first))
+
         return client.post(
             "/api/colors/",
-            json={"backgroundColor": background, "foregroundColor": foreground},
+            json={
+                "colorFormat": color_format,
+                "backgroundColor": background,
+                "foregroundColor": foreground,
+            },
         )
 
     return _post
