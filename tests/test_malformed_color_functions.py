@@ -1,0 +1,179 @@
+import json
+import os
+
+import pytest
+
+from src.parsers import _PATTERNS, detect_format, is_valid_color, normalize_format
+
+BASELINE_PATH = os.path.join(os.path.dirname(__file__), "baseline_results_b44312e.json")
+
+FUNCTION_FORMATS = {
+    "rgba": ("rgb", "rgba(255, 255, 255, 1)"),
+    "rgb": ("rgb", "rgb(255 255 255)"),
+    "hsl": ("hsl", "hsl(0 0% 100%)"),
+    "hwb": ("hwb", "hwb(0 100% 0%)"),
+    "oklch": ("oklch", "oklch(100% 0 0)"),
+    "oklab": ("oklab", "oklab(100% 0 0)"),
+    "lch": ("lch", "lch(100 0 0)"),
+    "lab": ("lab", "lab(100 0 0)"),
+}
+
+MALFORMED_ARGUMENTS = {
+    "empty": "{name}()",
+    "non-numeric": "{name}(a b c)",
+    "too-few-values": "{name}(255)",
+    "separators-only": "{name}(,,)",
+    "percent-only": "{name}(%)",
+    "not-a-number": "{name}(nan)",
+    "infinite": "{name}(inf)",
+    "overflowing": "{name}(1e400)",
+}
+
+MALFORMED_CASES = [
+    (name, kind, template.format(name=name))
+    for name in FUNCTION_FORMATS
+    for kind, template in MALFORMED_ARGUMENTS.items()
+]
+
+MALFORMED_IDS = [f"{name}-{kind}" for name, kind, _ in MALFORMED_CASES]
+
+
+def post(client, body):
+    return client.post("/api/colors/", json=body)
+
+
+def post_foreground(client, name, value):
+    color_format, background = FUNCTION_FORMATS[name]
+    return post(
+        client,
+        {
+            "colorFormat": color_format,
+            "backgroundColor": background,
+            "foregroundColor": value,
+        },
+    )
+
+
+def post_background(client, name, value):
+    color_format, background = FUNCTION_FORMATS[name]
+    return post(
+        client,
+        {
+            "colorFormat": color_format,
+            "backgroundColor": value,
+            "foregroundColor": background,
+        },
+    )
+
+
+def test_every_colour_function_format_is_covered():
+    assert set(FUNCTION_FORMATS) == {name for name in _PATTERNS if name != "hex"}
+
+
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
+def test_malformed_foreground_is_rejected_as_invalid(client, name, kind, value):
+    response = post_foreground(client, name, value)
+
+    assert response.status_code == 400, response.get_json()
+    assert response.get_json()["error"] == (
+        f"Invalid foregroundColor format at index 0: {value}"
+    )
+    assert response.get_json()["status"] == "error"
+
+
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
+def test_malformed_background_is_rejected_as_invalid(client, name, kind, value):
+    response = post_background(client, name, value)
+
+    assert response.status_code == 400, response.get_json()
+    assert response.get_json()["error"] == f"Invalid backgroundColor format: {value}"
+    assert response.get_json()["status"] == "error"
+
+
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
+def test_malformed_colour_never_returns_a_server_error(client, name, kind, value):
+    for response in (
+        post_foreground(client, name, value),
+        post_background(client, name, value),
+    ):
+        assert response.status_code != 500
+        assert "Internal server error" not in response.get_json()["error"]
+
+
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
+def test_malformed_colour_is_not_a_valid_colour(name, kind, value):
+    assert is_valid_color(value) is False
+
+
+def test_malformed_entry_in_a_list_reports_its_index(client):
+    response = post(
+        client,
+        {
+            "colorFormat": "rgb",
+            "backgroundColor": "rgb(255 255 255)",
+            "foregroundColor": ["rgb(255 0 0)", "rgb()", "rgb(0 0 255)"],
+        },
+    )
+
+    assert response.status_code == 400, response.get_json()
+    assert response.get_json()["error"] == (
+        "Invalid foregroundColor format at index 1: rgb()"
+    )
+
+
+def test_malformed_background_is_reported_before_a_malformed_foreground(client):
+    response = post(
+        client,
+        {
+            "colorFormat": "rgb",
+            "backgroundColor": "rgb()",
+            "foregroundColor": "rgb(a b c)",
+        },
+    )
+
+    assert response.status_code == 400, response.get_json()
+    assert response.get_json()["error"] == "Invalid backgroundColor format: rgb()"
+
+
+@pytest.mark.parametrize(
+    "name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS
+)
+def test_malformed_colour_still_detects_as_its_function_format(name, kind, value):
+    assert normalize_format(detect_format(value)) == FUNCTION_FORMATS[name][0]
+
+
+@pytest.mark.parametrize("name", list(FUNCTION_FORMATS), ids=list(FUNCTION_FORMATS))
+def test_well_formed_value_for_each_format_still_succeeds(client, name):
+    color_format, background = FUNCTION_FORMATS[name]
+
+    response = post(
+        client,
+        {
+            "colorFormat": color_format,
+            "backgroundColor": background,
+            "foregroundColor": background,
+        },
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["results"][0]["original"] == background
+
+
+def test_validating_requests_are_unchanged_by_the_malformed_input_fix(client):
+    with open(BASELINE_PATH) as handle:
+        baseline = json.load(handle)
+
+    assert baseline
+
+    for case in baseline:
+        response = post(
+            client,
+            {
+                "colorFormat": case["colorFormat"],
+                "backgroundColor": case["backgroundColor"],
+                "foregroundColor": case["foregroundColor"],
+            },
+        )
+
+        assert response.status_code == 200, (case, response.get_json())
+        assert response.get_json()["results"] == case["results"], case
