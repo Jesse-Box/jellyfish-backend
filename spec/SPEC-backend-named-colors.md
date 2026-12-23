@@ -152,8 +152,9 @@ No coverage threshold.
 - Push `main`, or force-push a branch with an open PR.
 - Open, merge, or close a pull request.
 - Commit secrets. `src/app.py:9` already holds a hardcoded Sentry DSN — leave it as is.
-- Commit `venv/` or `__pycache__/` contents, or `git add -A` from the repo root; both are
-  tracked despite `.gitignore:1-2`.
+- Commit `venv/` or `__pycache__/` contents, or `git add -A` from the repo root. Only
+  `__pycache__/app.cpython-313.pyc` is tracked against `.gitignore:1-2`; `venv/` is not
+  tracked at all.
 - Weaken, skip, or delete a test to reach green.
 
 ## Success Criteria
