@@ -1,0 +1,5 @@
+target-version = "py313"
+extend-exclude = ["*.md"]
+
+[lint]
+select = ["F", "E4", "E9", "I", "BLE", "RUF", "UP"]
