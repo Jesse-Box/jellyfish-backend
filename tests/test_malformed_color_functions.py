@@ -3,7 +3,12 @@ import os
 
 import pytest
 
-from src.parsers import _PATTERNS, detect_format, is_valid_color, normalize_format
+from src.parsers import (
+    DETECTABLE_FORMATS,
+    detect_format,
+    is_valid_color,
+    normalize_format,
+)
 
 BASELINE_PATH = os.path.join(os.path.dirname(__file__), "baseline_results_b44312e.json")
 
@@ -67,7 +72,9 @@ def post_background(client, name, value):
 
 
 def test_every_colour_function_format_is_covered():
-    assert set(FUNCTION_FORMATS) == {name for name in _PATTERNS if name != "hex"}
+    assert set(FUNCTION_FORMATS) == {
+        name for name in DETECTABLE_FORMATS if name not in ("named", "hex")
+    }
 
 
 @pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
