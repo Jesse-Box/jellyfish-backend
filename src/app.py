@@ -80,7 +80,7 @@ def process_colors():
             }
         )
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - error sanitisation is queued separately
         sentry_sdk.capture_exception(e)
         return jsonify(
             {"error": f"Internal server error: {e!s}", "status": "error"}

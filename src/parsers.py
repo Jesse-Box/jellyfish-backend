@@ -42,7 +42,7 @@ def is_valid_color(color):
 
     try:
         parse_to_rgb(color)
-    except Exception:
+    except ValueError:
         return False
 
     return True
