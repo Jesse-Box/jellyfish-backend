@@ -83,7 +83,7 @@ def process_colors():
     except Exception as e:
         sentry_sdk.capture_exception(e)
         return jsonify(
-            {"error": f"Internal server error: {str(e)}", "status": "error"}
+            {"error": f"Internal server error: {e!s}", "status": "error"}
         ), 500
 
 
