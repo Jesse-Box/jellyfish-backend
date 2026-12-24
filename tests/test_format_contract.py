@@ -4,8 +4,8 @@ import os
 import pytest
 
 from src.parsers import (
-    COLOR_FORMATS,
     _PATTERNS,
+    COLOR_FORMATS,
     detect_format,
     normalize_format,
 )

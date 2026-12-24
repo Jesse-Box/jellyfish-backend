@@ -135,9 +135,7 @@ def test_malformed_background_is_reported_before_a_malformed_foreground(client):
     assert response.get_json()["error"] == "Invalid backgroundColor format: rgb()"
 
 
-@pytest.mark.parametrize(
-    "name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS
-)
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
 def test_malformed_colour_still_detects_as_its_function_format(name, kind, value):
     assert normalize_format(detect_format(value)) == FUNCTION_FORMATS[name][0]
 
@@ -177,3 +175,28 @@ def test_validating_requests_are_unchanged_by_the_malformed_input_fix(client):
 
         assert response.status_code == 200, (case, response.get_json())
         assert response.get_json()["results"] == case["results"], case
+
+
+EXTREME_CASES = [
+    (name, template.format(name=name))
+    for name in FUNCTION_FORMATS
+    for template in ("{name}(1e308 1e308 1e308)", "{name}(-1e308 -1e308 -1e308)")
+]
+EXTREME_IDS = [value for _, value in EXTREME_CASES]
+
+
+@pytest.mark.parametrize("name, value", EXTREME_CASES, ids=EXTREME_IDS)
+def test_extreme_values_never_produce_a_server_error(client, name, value):
+    color_format, background = FUNCTION_FORMATS[name]
+
+    response = client.post(
+        "/api/colors/",
+        json={
+            "colorFormat": color_format,
+            "backgroundColor": background,
+            "foregroundColor": value,
+        },
+    )
+
+    assert response.status_code != 500, response.get_json()
+    assert response.status_code in (200, 400), response.get_json()

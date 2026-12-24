@@ -6,15 +6,15 @@ from .named_colors import NAMED_COLORS
 # ── Format detection ──────────────────────────────────────────────────────────
 
 _PATTERNS = {
-    "hex":    re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"),
-    "rgba":   re.compile(r"^rgba\(", re.IGNORECASE),
-    "rgb":    re.compile(r"^rgb\(", re.IGNORECASE),
-    "hsl":    re.compile(r"^hsl\(", re.IGNORECASE),
-    "hwb":    re.compile(r"^hwb\(", re.IGNORECASE),
-    "oklch":  re.compile(r"^oklch\(", re.IGNORECASE),
-    "oklab":  re.compile(r"^oklab\(", re.IGNORECASE),
-    "lch":    re.compile(r"^lch\(", re.IGNORECASE),
-    "lab":    re.compile(r"^lab\(", re.IGNORECASE),
+    "hex": re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"),
+    "rgba": re.compile(r"^rgba\(", re.IGNORECASE),
+    "rgb": re.compile(r"^rgb\(", re.IGNORECASE),
+    "hsl": re.compile(r"^hsl\(", re.IGNORECASE),
+    "hwb": re.compile(r"^hwb\(", re.IGNORECASE),
+    "oklch": re.compile(r"^oklch\(", re.IGNORECASE),
+    "oklab": re.compile(r"^oklab\(", re.IGNORECASE),
+    "lch": re.compile(r"^lch\(", re.IGNORECASE),
+    "lab": re.compile(r"^lab\(", re.IGNORECASE),
 }
 
 COLOR_FORMATS = ("named", "hex", "rgb", "hsl", "hwb", "lab", "lch", "oklab", "oklch")
@@ -42,7 +42,7 @@ def is_valid_color(color):
 
     try:
         parse_to_rgb(color)
-    except Exception:
+    except (ValueError, OverflowError):
         return False
 
     return True
@@ -53,11 +53,11 @@ def is_valid_color(color):
 # What 100% means in each slot of a color function. None means the slot is a
 # hue, which can't be written as a percentage.
 _FULL_SCALE = {
-    "rgb":   (255, 255, 255),
-    "hsl":   (None, 100, 100),
-    "hwb":   (None, 100, 100),
-    "lab":   (100, 125, 125),
-    "lch":   (100, 150, None),
+    "rgb": (255, 255, 255),
+    "hsl": (None, 100, 100),
+    "hwb": (None, 100, 100),
+    "lab": (100, 125, 125),
+    "lch": (100, 150, None),
     "oklab": (1, 0.4, 0.4),
     "oklch": (1, 0.4, None),
 }
@@ -107,17 +107,24 @@ def _gamma(c):
 
 # ── RGB ↔ HSL ─────────────────────────────────────────────────────────────────
 
+
 def _hsl_to_rgb(h, s, l):
     """h [0,360), s [0,1], l [0,1] → (r, g, b) 0-255."""
     c = (1 - abs(2 * l - 1)) * s
     x = c * (1 - abs((h / 60) % 2 - 1))
     m = l - c / 2
-    if h < 60:   r1, g1, b1 = c, x, 0
-    elif h < 120: r1, g1, b1 = x, c, 0
-    elif h < 180: r1, g1, b1 = 0, c, x
-    elif h < 240: r1, g1, b1 = 0, x, c
-    elif h < 300: r1, g1, b1 = x, 0, c
-    else:         r1, g1, b1 = c, 0, x
+    if h < 60:
+        r1, g1, b1 = c, x, 0
+    elif h < 120:
+        r1, g1, b1 = x, c, 0
+    elif h < 180:
+        r1, g1, b1 = 0, c, x
+    elif h < 240:
+        r1, g1, b1 = 0, x, c
+    elif h < 300:
+        r1, g1, b1 = x, 0, c
+    else:
+        r1, g1, b1 = c, 0, x
     return (round((r1 + m) * 255), round((g1 + m) * 255), round((b1 + m) * 255))
 
 
@@ -130,13 +137,17 @@ def _rgb_to_hsl(r, g, b):
         return 0.0, 0.0, l
     d = mx - mn
     s = d / (1 - abs(2 * l - 1))
-    if mx == r_:   h = 60 * (((g_ - b_) / d) % 6)
-    elif mx == g_: h = 60 * ((b_ - r_) / d + 2)
-    else:          h = 60 * ((r_ - g_) / d + 4)
+    if mx == r_:
+        h = 60 * (((g_ - b_) / d) % 6)
+    elif mx == g_:
+        h = 60 * ((b_ - r_) / d + 2)
+    else:
+        h = 60 * ((r_ - g_) / d + 4)
     return h, s, l
 
 
 # ── RGB ↔ HWB ─────────────────────────────────────────────────────────────────
+
 
 def _hwb_to_rgb(h, w, b):
     """h [0,360), w [0,1], b [0,1] → (r, g, b) 0-255."""
@@ -161,6 +172,7 @@ def _rgb_to_hwb(r, g, b):
 
 # ── RGB ↔ XYZ (D65) ───────────────────────────────────────────────────────────
 
+
 def _rgb_to_xyz(r, g, b):
     r_, g_, b_ = _linearize(r / 255), _linearize(g / 255), _linearize(b / 255)
     x = 0.4124564 * r_ + 0.3575761 * g_ + 0.1804375 * b_
@@ -170,9 +182,9 @@ def _rgb_to_xyz(r, g, b):
 
 
 def _xyz_to_rgb(x, y, z):
-    r_ =  3.2404542 * x - 1.5371385 * y - 0.4985314 * z
+    r_ = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z
     g_ = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z
-    b_ =  0.0556434 * x - 0.2040259 * y + 1.0572252 * z
+    b_ = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z
     return (
         _clamp(round(_gamma(r_) * 255)),
         _clamp(round(_gamma(g_) * 255)),
@@ -190,6 +202,7 @@ _KAPPA = 24389 / 27
 def _xyz_to_lab(x, y, z):
     def f(t):
         return t ** (1 / 3) if t > _EPSILON else (_KAPPA * t + 16) / 116
+
     fx, fy, fz = f(x / _D65[0]), f(y / _D65[1]), f(z / _D65[2])
     return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
@@ -198,9 +211,9 @@ def _lab_to_xyz(L, a, b):
     fy = (L + 16) / 116
     fx = a / 500 + fy
     fz = fy - b / 200
-    x = _D65[0] * (fx ** 3 if fx ** 3 > _EPSILON else (116 * fx - 16) / _KAPPA)
+    x = _D65[0] * (fx**3 if fx**3 > _EPSILON else (116 * fx - 16) / _KAPPA)
     y = _D65[1] * (((L + 16) / 116) ** 3 if L > _KAPPA * _EPSILON else L / _KAPPA)
-    z = _D65[2] * (fz ** 3 if fz ** 3 > _EPSILON else (116 * fz - 16) / _KAPPA)
+    z = _D65[2] * (fz**3 if fz**3 > _EPSILON else (116 * fz - 16) / _KAPPA)
     return x, y, z
 
 
@@ -214,9 +227,10 @@ def _lab_to_rgb(L, a, b):
 
 # ── RGB ↔ LCh ─────────────────────────────────────────────────────────────────
 
+
 def _rgb_to_lch(r, g, b):
     L, a, bv = _rgb_to_lab(r, g, b)
-    C = math.sqrt(a ** 2 + bv ** 2)
+    C = math.sqrt(a**2 + bv**2)
     H = math.degrees(math.atan2(bv, a)) % 360
     return L, C, H
 
@@ -229,14 +243,15 @@ def _lch_to_rgb(L, C, H):
 
 # ── RGB ↔ OKLab / OKLCh ──────────────────────────────────────────────────────
 
+
 def _rgb_to_oklab(r, g, b):
     r_, g_, b_ = _linearize(r / 255), _linearize(g / 255), _linearize(b / 255)
     l = 0.4122214708 * r_ + 0.5363325363 * g_ + 0.0514459929 * b_
     m = 0.2119034982 * r_ + 0.6806995451 * g_ + 0.1073969566 * b_
     s = 0.0883024619 * r_ + 0.2817188376 * g_ + 0.6299787005 * b_
-    l_, m_, s_ = l ** (1/3), m ** (1/3), s ** (1/3)
-    L =  0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
-    a =  1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    l_, m_, s_ = l ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
+    L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
     bv = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
     return L, a, bv
 
@@ -245,8 +260,8 @@ def _oklab_to_rgb(L, a, b):
     l_ = L + 0.3963377774 * a + 0.2158037573 * b
     m_ = L - 0.1055613458 * a - 0.0638541728 * b
     s_ = L - 0.0894841775 * a - 1.2914855480 * b
-    l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
-    r_ =  4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+    l, m, s = l_**3, m_**3, s_**3
+    r_ = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
     g_ = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
     b_ = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
     return (
@@ -258,7 +273,7 @@ def _oklab_to_rgb(L, a, b):
 
 def _rgb_to_oklch(r, g, b):
     L, a, bv = _rgb_to_oklab(r, g, b)
-    C = math.sqrt(a ** 2 + bv ** 2)
+    C = math.sqrt(a**2 + bv**2)
     H = math.degrees(math.atan2(bv, a)) % 360
     return L, C, H
 
@@ -271,6 +286,7 @@ def _oklch_to_rgb(L, C, H):
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
+
 def parse_color(color):
     """Parse any supported color string to (r, g, b, a): r, g, b 0-255, a 0-1."""
     color = color.strip()
@@ -281,7 +297,7 @@ def parse_color(color):
 
     if fmt == "hex":
         digits = color[1:]
-        if len(digits) in (3, 4):    # #rgb / #rgba → double every digit
+        if len(digits) in (3, 4):  # #rgb / #rgba → double every digit
             digits = "".join(c * 2 for c in digits)
         r, g, b, *alpha = bytes.fromhex(digits)
         return r, g, b, alpha[0] / 255 if alpha else 1
@@ -360,13 +376,17 @@ def rgb_to_format(r, g, b, a, fmt, original=None):
 
     if fmt == "oklch":
         L, C, H = _rgb_to_oklch(r, g, b)
-        use_percent = original and re.match(r"oklch\(\s*[\d.]+%", original, re.IGNORECASE)
+        use_percent = original and re.match(
+            r"oklch\(\s*[\d.]+%", original, re.IGNORECASE
+        )
         l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
         return f"oklch({l_str} {C:.4f} {H:.3f}{alpha_str})"
 
     if fmt == "oklab":
         L, av, bv = _rgb_to_oklab(r, g, b)
-        use_percent = original and re.match(r"oklab\(\s*[\d.]+%", original, re.IGNORECASE)
+        use_percent = original and re.match(
+            r"oklab\(\s*[\d.]+%", original, re.IGNORECASE
+        )
         l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
         return f"oklab({l_str} {av:.4f} {bv:.4f}{alpha_str})"
 

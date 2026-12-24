@@ -25,3 +25,11 @@ jobs:
       - run: python3 -m pip install -r requirements.txt
 
       - run: python3 -m pytest
+
+      - name: ruff check
+        if: always()
+        run: python3 -m ruff check .
+
+      - name: ruff format
+        if: always()
+        run: python3 -m ruff format --check .

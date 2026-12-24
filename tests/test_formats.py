@@ -107,7 +107,9 @@ def test_rgba_values_are_numerically_pinned(post_colors, color, expected_values)
         ("#336699", 0.8),
     ],
 )
-def test_alpha_is_pinned_where_channels_are_not_unique(post_colors, color, expected_alpha):
+def test_alpha_is_pinned_where_channels_are_not_unique(
+    post_colors, color, expected_alpha
+):
     response = post_colors(color)
 
     assert response.status_code == 200, response.get_json()
