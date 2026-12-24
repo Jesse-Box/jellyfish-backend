@@ -1,3 +1,5 @@
+from typing import NamedTuple, NotRequired, TypedDict
+
 from flask import Request
 
 from .parsers import (
@@ -9,49 +11,125 @@ from .parsers import (
 )
 
 
-def foreground_values(foreground_color: object) -> list[object]:
+class ValidationError(TypedDict):
+    field: str
+    message: str
+    index: NotRequired[int]
+    value: NotRequired[object]
+    id: NotRequired[str]
+
+
+class Finding(NamedTuple):
+    prose: str
+    error: ValidationError
+
+
+def _finding(
+    field: str,
+    message: str,
+    prose: str | None = None,
+    index: int | None = None,
+    identifier: str | None = None,
+) -> Finding:
+    error: ValidationError = {"field": field, "message": message}
+
+    if index is not None:
+        error["index"] = index
+
+    if identifier is not None:
+        error["id"] = identifier
+
+    return Finding(prose if prose is not None else message, error)
+
+
+def _finding_with_value(
+    field: str,
+    message: str,
+    value: object,
+    prose: str | None = None,
+    index: int | None = None,
+    identifier: str | None = None,
+) -> Finding:
+    finding = _finding(field, message, prose, index, identifier)
+    finding.error["value"] = value
+    return finding
+
+
+def foreground_items(foreground_color: object) -> list[tuple[object, str | None]]:
     if not isinstance(foreground_color, list):
-        return [foreground_color]
+        return [(foreground_color, None)]
 
     items: list[object] = list(foreground_color)
-    values: list[object] = []
+    pairs: list[tuple[object, str | None]] = []
 
     for item in items:
         if isinstance(item, dict):
             fields: dict[object, object] = dict(item)
-            values.append(fields.get("value"))
+            identifier = fields.get("id")
+            pairs.append(
+                (
+                    fields.get("value"),
+                    identifier if isinstance(identifier, str) else None,
+                )
+            )
         else:
-            values.append(item)
+            pairs.append((item, None))
 
-    return values
+    return pairs
 
 
-def validate_foreground_shape(foreground_color: object) -> str | None:
+def validate_foreground_shape(foreground_color: object) -> list[Finding]:
     if not isinstance(foreground_color, list):
-        return None
+        return []
 
     items: list[object] = list(foreground_color)
     has_objects = any(isinstance(item, dict) for item in items)
 
     if not has_objects:
-        return None
+        return []
 
     if any(isinstance(item, str) for item in items):
-        return "foregroundColor must be either all strings or all objects, not a mix"
+        return [
+            _finding(
+                "foregroundColor",
+                "foregroundColor must be either all strings or all objects, not a mix",
+            )
+        ]
 
     seen: set[str] = set()
 
     for index, item in enumerate(items):
         if not isinstance(item, dict):
-            return f"foregroundColor at index {index} must be an object with a value"
+            return [
+                _finding(
+                    "foregroundColor",
+                    "foregroundColor must be an object with a value",
+                    f"foregroundColor at index {index} must be an object with a value",
+                    index,
+                )
+            ]
 
         fields: dict[object, object] = dict(item)
 
         if "value" not in fields:
-            return f"foregroundColor at index {index} is missing value"
+            return [
+                _finding(
+                    "foregroundColor",
+                    "foregroundColor is missing value",
+                    f"foregroundColor at index {index} is missing value",
+                    index,
+                )
+            ]
 
         if not isinstance(fields.get("value"), str):
-            return f"foregroundColor value at index {index} must be a string"
+            return [
+                _finding(
+                    "foregroundColor",
+                    "foregroundColor value must be a string",
+                    f"foregroundColor value at index {index} must be a string",
+                    index,
+                )
+            ]
 
         if "id" not in fields:
             continue
@@ -59,79 +137,145 @@ def validate_foreground_shape(foreground_color: object) -> str | None:
         identifier = fields.get("id")
 
         if not isinstance(identifier, str) or not identifier.strip():
-            return f"foregroundColor id at index {index} must be a non-empty string"
+            return [
+                _finding(
+                    "foregroundColor",
+                    "foregroundColor id must be a non-empty string",
+                    f"foregroundColor id at index {index} must be a non-empty string",
+                    index,
+                )
+            ]
 
         if identifier in seen:
-            return f"Duplicate foregroundColor id: {identifier}"
+            return [
+                _finding(
+                    "foregroundColor",
+                    f"Duplicate foregroundColor id: {identifier}",
+                    None,
+                    index,
+                    identifier,
+                )
+            ]
 
         seen.add(identifier)
 
-    return None
+    return []
 
 
-def validate_request(request: Request) -> str | None:
+def validate_request(request: Request) -> list[Finding]:
+    """
+    Check everything that makes the colours unjudgeable, stopping at the first.
+
+    Returns at most one finding. Without a body, the required fields, a known
+    colorFormat and a coherent foregroundColor shape there is no rule to judge
+    the colours against, so collecting further failures would be noise. An empty
+    list means the request is well formed enough for its colours to be checked,
+    which `validate_background` and `validate_foreground_list` then do together.
+    """
     if not request.is_json:
-        return "Content-Type must be application/json"
+        return [_finding("body", "Content-Type must be application/json")]
 
     data = request.get_json(silent=True)
 
     if data is None:
-        return "Request body must be valid JSON"
+        return [_finding("body", "Request body must be valid JSON")]
 
     if not data:
-        return "No JSON data provided"
+        return [_finding("body", "No JSON data provided")]
 
     if not isinstance(data, dict):
-        return "Request body must be a JSON object"
+        return [_finding("body", "Request body must be a JSON object")]
 
-    background_color = data.get("backgroundColor")
-    foreground_color = data.get("foregroundColor")
-    color_format = data.get("colorFormat")
+    fields: dict[object, object] = dict(data)
+    background_color = fields.get("backgroundColor")
+    foreground_color = fields.get("foregroundColor")
+    color_format = fields.get("colorFormat")
 
     if not background_color:
-        return "backgroundColor is required"
+        return [_finding("backgroundColor", "backgroundColor is required")]
 
     if not foreground_color:
-        return "foregroundColor is required"
+        return [_finding("foregroundColor", "foregroundColor is required")]
 
     if not color_format:
-        return "colorFormat is required"
+        return [_finding("colorFormat", "colorFormat is required")]
 
     if color_format not in COLOR_FORMATS:
         expected = ", ".join(COLOR_FORMATS)
-        return f"Invalid colorFormat: {color_format}. Expected one of: {expected}"
+        return [
+            _finding_with_value(
+                "colorFormat",
+                f"Invalid colorFormat: {color_format}. Expected one of: {expected}",
+                color_format,
+            )
+        ]
 
-    shape_error = validate_foreground_shape(foreground_color)
+    return validate_foreground_shape(foreground_color)
 
-    if shape_error:
-        return shape_error
 
+def validate_background(background_color: object, color_format: str) -> list[Finding]:
     if not is_valid_color(background_color):
-        return f"Invalid backgroundColor format: {background_color}"
+        return [
+            _finding_with_value(
+                "backgroundColor",
+                f"Invalid backgroundColor format: {background_color}",
+                background_color,
+            )
+        ]
 
     if normalize_format(detect_format(background_color)) != color_format:
-        return (
-            f"backgroundColor does not match colorFormat "
-            f"'{color_format}': {background_color}"
-        )
+        return [
+            _finding_with_value(
+                "backgroundColor",
+                f"backgroundColor does not match colorFormat "
+                f"'{color_format}': {background_color}",
+                background_color,
+            )
+        ]
 
-    if parse_color(background_color)[3] < 1:
-        return f"backgroundColor must be fully opaque: {background_color}"
+    if isinstance(background_color, str) and parse_color(background_color)[3] < 1:
+        return [
+            _finding_with_value(
+                "backgroundColor",
+                f"backgroundColor must be fully opaque: {background_color}",
+                background_color,
+            )
+        ]
 
-    return None
+    return []
 
 
 def validate_foreground_list(
-    foreground_list: list[object], color_format: str
-) -> str | None:
-    for i, color in enumerate(foreground_list):
+    foreground_list: list[tuple[object, str | None]], color_format: str
+) -> list[Finding]:
+    findings: list[Finding] = []
+
+    for index, (color, identifier) in enumerate(foreground_list):
         if not is_valid_color(color):
-            return f"Invalid foregroundColor format at index {i}: {color}"
+            findings.append(
+                _finding_with_value(
+                    "foregroundColor",
+                    f"Invalid foregroundColor format: {color}",
+                    color,
+                    f"Invalid foregroundColor format at index {index}: {color}",
+                    index,
+                    identifier,
+                )
+            )
+            continue
 
         if normalize_format(detect_format(color)) != color_format:
-            return (
-                f"foregroundColor at index {i} does not match colorFormat "
-                f"'{color_format}': {color}"
+            findings.append(
+                _finding_with_value(
+                    "foregroundColor",
+                    f"foregroundColor does not match colorFormat "
+                    f"'{color_format}': {color}",
+                    color,
+                    f"foregroundColor at index {index} does not match colorFormat "
+                    f"'{color_format}': {color}",
+                    index,
+                    identifier,
+                )
             )
 
-    return None
+    return findings

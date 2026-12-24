@@ -138,4 +138,9 @@ def test_unusable_bodies_are_a_client_error(client, body, error):
     response = client.post("/api/colors/", data=body, content_type="application/json")
 
     assert response.status_code == 400
-    assert response.get_json() == {"error": error, "status": "error"}
+
+    body = response.get_json()
+    assert body["error"] == error
+    assert body["status"] == "error"
+    assert body["errors"] == [{"field": "body", "message": error}]
+    assert set(body) == {"error", "errors", "status"}

@@ -4,7 +4,13 @@ from flask_cors import CORS
 
 from .colors import calculate_transparent_colors, foreground_entries
 from .parsers import describe_formats
-from .validation import foreground_values, validate_foreground_list, validate_request
+from .validation import (
+    Finding,
+    foreground_items,
+    validate_background,
+    validate_foreground_list,
+    validate_request,
+)
 
 sentry_sdk.init(
     dsn="https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
@@ -32,6 +38,16 @@ def get_formats() -> Response:
     response.add_etag()
     response.make_conditional(request)
     return response
+
+
+def _error_response(findings: list[Finding]) -> tuple[Response, int]:
+    return jsonify(
+        {
+            "error": findings[0].prose,
+            "errors": [finding.error for finding in findings],
+            "status": "error",
+        }
+    ), 400
 
 
 @jellyfish.route("/api/colors/", methods=["POST"], strict_slashes=False)
@@ -62,23 +78,41 @@ def process_colors() -> Response | tuple[Response, int]:
         ],
         "status": "success"
     }
+
+    On failure, 400 with `error` carrying the first failure as prose and
+    `errors` carrying every failure found:
+    {
+        "error": "Invalid foregroundColor format at index 1: burgundy",
+        "errors": [
+            {
+                "field": "foregroundColor",
+                "id": "b2",
+                "index": 1,
+                "value": "burgundy",
+                "message": "Invalid foregroundColor format: burgundy"
+            }
+        ],
+        "status": "error"
+    }
     """
     try:
-        # Validate request content type
-        error = validate_request(request)
-        if error:
-            return jsonify({"error": error, "status": "error"}), 400
+        # Anything that makes the colours unjudgeable stops here
+        findings = validate_request(request)
+        if findings:
+            return _error_response(findings)
 
-        # Validate foreground color(s)
-        foreground_color = request.get_json().get("foregroundColor")
-        color_format = request.get_json().get("colorFormat")
-        error = validate_foreground_list(
-            foreground_values(foreground_color), color_format
+        payload = request.get_json()
+        foreground_color = payload.get("foregroundColor")
+        background_color = payload.get("backgroundColor")
+        color_format = payload.get("colorFormat")
+
+        # Background and foreground failures are reported together
+        findings = validate_background(background_color, color_format)
+        findings += validate_foreground_list(
+            foreground_items(foreground_color), color_format
         )
-        if error:
-            return jsonify({"error": error, "status": "error"}), 400
-
-        background_color = request.get_json().get("backgroundColor")
+        if findings:
+            return _error_response(findings)
 
         # Calculate transparent colors
         with sentry_sdk.start_transaction(name="calculate_transparent_colors"):
