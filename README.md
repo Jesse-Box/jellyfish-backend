@@ -1,8 +1,8 @@
 # 🪼 Jellyfish Backend
 
-A Sentry Hackweek project which was entirely vibe-coded, as an exercise in learning Python by a Product Designer with entry-level engineering abilities. I encourage anyone to improve the generated code with the intention of making it faster, clearer or simpler.
-
 Give it an opaque colour and a background colour, and it returns a translucent colour that looks the same against that background.
+
+Colours can be written as a CSS named colour, hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()` or `oklch()`.
 
 ## Run
 
@@ -38,7 +38,26 @@ python3 -m pytest
 
 `POST /api/colors/` requires `colorFormat`, `backgroundColor` and `foregroundColor`. `foregroundColor` takes either a single colour or a list.
 
-`colorFormat` must be one of `named`, `hex`, `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab` or `oklch`, and every colour in the request must be written in that format.
+Every colour in a request must be written in the declared `colorFormat`. Each row below is the same colour, pure red:
+
+| `colorFormat` | Syntax | Pure red |
+|---|---|---|
+| `named` | a CSS colour keyword | `red` |
+| `hex` | 3, 4, 6 or 8 digits | `#ff0000` |
+| `rgb` | `rgb(r g b)`, 0-255 | `rgb(255 0 0)` |
+| `hsl` | `hsl(h s% l%)` | `hsl(0 100% 50%)` |
+| `hwb` | `hwb(h w% b%)` | `hwb(0 0% 0%)` |
+| `lab` | `lab(l a b)` | `lab(53.241 80.092 67.203)` |
+| `lch` | `lch(l c h)` | `lch(53.241 104.552 39.999)` |
+| `oklab` | `oklab(l a b)`, l is 0-1 | `oklab(0.628 0.2249 0.1258)` |
+| `oklch` | `oklch(l c h)`, l is 0-1 | `oklch(0.628 0.2577 29.234)` |
+
+Also accepted:
+
+- Commas instead of spaces, and `rgba(...)` under `colorFormat: "rgb"` — `rgba(255, 0, 0, 0.5)`.
+- Percentages in any slot except a hue — `rgb(100% 0% 0%)`, `oklch(62.8% 0.2577 29.234)`.
+- Opacity, as a fourth value or after a slash — `rgb(255 0 0 / 50%)`. A colour that already has opacity is returned unchanged, with no translucent equivalent calculated.
+- `backgroundColor` must be fully opaque.
 
 ### A single colour
 
