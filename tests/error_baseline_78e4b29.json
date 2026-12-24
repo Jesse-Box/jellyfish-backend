@@ -1,0 +1,232 @@
+[
+  {
+    "name": "non-json-ct",
+    "raw": {
+      "data": "hi",
+      "content_type": "text/plain"
+    },
+    "status": 400,
+    "error": "Content-Type must be application/json"
+  },
+  {
+    "name": "bad-json",
+    "raw": {
+      "data": "{nope",
+      "content_type": "application/json"
+    },
+    "status": 400,
+    "error": "Request body must be valid JSON"
+  },
+  {
+    "name": "empty-obj",
+    "body": {},
+    "status": 400,
+    "error": "No JSON data provided"
+  },
+  {
+    "name": "not-obj",
+    "body": [
+      1,
+      2
+    ],
+    "status": 400,
+    "error": "Request body must be a JSON object"
+  },
+  {
+    "name": "no-bg",
+    "body": {
+      "foregroundColor": "#ff0000",
+      "colorFormat": "hex"
+    },
+    "status": 400,
+    "error": "backgroundColor is required"
+  },
+  {
+    "name": "no-fg",
+    "body": {
+      "backgroundColor": "#ffffff",
+      "colorFormat": "hex"
+    },
+    "status": 400,
+    "error": "foregroundColor is required"
+  },
+  {
+    "name": "no-fmt",
+    "body": {
+      "backgroundColor": "#ffffff",
+      "foregroundColor": "#ff0000"
+    },
+    "status": 400,
+    "error": "colorFormat is required"
+  },
+  {
+    "name": "bad-fmt",
+    "body": {
+      "colorFormat": "cmyk",
+      "backgroundColor": "banana",
+      "foregroundColor": "banana"
+    },
+    "status": 400,
+    "error": "Invalid colorFormat: cmyk. Expected one of: named, hex, rgb, hsl, hwb, lab, lch, oklab, oklch"
+  },
+  {
+    "name": "mixed-shape",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": [
+        "#ff0000",
+        {
+          "id": "a",
+          "value": "#00ff00"
+        }
+      ]
+    },
+    "status": 400,
+    "error": "foregroundColor must be either all strings or all objects, not a mix"
+  },
+  {
+    "name": "dup-id",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": [
+        {
+          "id": "a",
+          "value": "#ff0000"
+        },
+        {
+          "id": "a",
+          "value": "#00ff00"
+        }
+      ]
+    },
+    "status": 400,
+    "error": "Duplicate foregroundColor id: a"
+  },
+  {
+    "name": "blank-id",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": [
+        {
+          "id": " ",
+          "value": "#ff0000"
+        }
+      ]
+    },
+    "status": 400,
+    "error": "foregroundColor id at index 0 must be a non-empty string"
+  },
+  {
+    "name": "missing-value",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": [
+        {
+          "id": "a"
+        }
+      ]
+    },
+    "status": 400,
+    "error": "foregroundColor at index 0 is missing value"
+  },
+  {
+    "name": "nonstr-value",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": [
+        {
+          "id": "a",
+          "value": 255
+        }
+      ]
+    },
+    "status": 400,
+    "error": "foregroundColor value at index 0 must be a string"
+  },
+  {
+    "name": "bg-invalid",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "banana",
+      "foregroundColor": "rgb(255 0 0)"
+    },
+    "status": 400,
+    "error": "Invalid backgroundColor format: banana"
+  },
+  {
+    "name": "bg-mismatch",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "white",
+      "foregroundColor": [
+        "rgb(255 0 0)"
+      ]
+    },
+    "status": 400,
+    "error": "backgroundColor does not match colorFormat 'hex': white"
+  },
+  {
+    "name": "bg-translucent",
+    "body": {
+      "colorFormat": "rgb",
+      "backgroundColor": "rgba(255, 255, 255, 0.5)",
+      "foregroundColor": "rgb(255 0 0)"
+    },
+    "status": 400,
+    "error": "backgroundColor must be fully opaque: rgba(255, 255, 255, 0.5)"
+  },
+  {
+    "name": "fg-invalid",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": "banana"
+    },
+    "status": 400,
+    "error": "Invalid foregroundColor format at index 0: banana"
+  },
+  {
+    "name": "fg-mismatch",
+    "body": {
+      "colorFormat": "hex",
+      "backgroundColor": "#ffffff",
+      "foregroundColor": "hsl(0 100% 50%)"
+    },
+    "status": 400,
+    "error": "foregroundColor at index 0 does not match colorFormat 'hex': hsl(0 100% 50%)"
+  },
+  {
+    "name": "fg-second-invalid",
+    "body": {
+      "colorFormat": "named",
+      "backgroundColor": "white",
+      "foregroundColor": [
+        "red",
+        "burgundy",
+        "blue",
+        "octarine"
+      ]
+    },
+    "status": 400,
+    "error": "Invalid foregroundColor format at index 1: burgundy"
+  },
+  {
+    "name": "bg-and-fg",
+    "body": {
+      "colorFormat": "named",
+      "backgroundColor": "burgundy",
+      "foregroundColor": [
+        "red",
+        "octarine",
+        "mauveish"
+      ]
+    },
+    "status": 400,
+    "error": "Invalid backgroundColor format: burgundy"
+  }
+]
