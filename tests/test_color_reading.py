@@ -106,7 +106,11 @@ def test_transparent_background_is_rejected(post_colors, background):
 
 @pytest.mark.parametrize("bad", [123, 1.5, True, {"a": 1}, ["#fff"]])
 def test_non_text_colors_are_a_client_error(client, bad):
-    for foreground, background in ((bad, "#ffffff"), ([bad], "#ffffff"), ("#ff0000", bad)):
+    for foreground, background in (
+        (bad, "#ffffff"),
+        ([bad], "#ffffff"),
+        ("#ff0000", bad),
+    ):
         if foreground == ["#fff"]:
             continue  # a plain list of colors is valid
         response = client.post(

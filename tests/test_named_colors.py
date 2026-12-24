@@ -57,7 +57,9 @@ def test_detection_is_case_insensitive_and_whitespace_tolerant(spelling):
 
 
 @pytest.mark.parametrize(
-    "fmt, sample", EXISTING_FORMAT_SAMPLES, ids=[fmt for fmt, _ in EXISTING_FORMAT_SAMPLES]
+    "fmt, sample",
+    EXISTING_FORMAT_SAMPLES,
+    ids=[fmt for fmt, _ in EXISTING_FORMAT_SAMPLES],
 )
 def test_existing_formats_still_detect_unchanged(fmt, sample):
     assert detect_format(sample) == fmt
@@ -113,8 +115,9 @@ def test_uppercase_spellings_match_lowercase_values(post_colors, spelling):
     lower = post_colors("red", background="white")
 
     assert upper.status_code == 200, upper.get_json()
-    assert upper.get_json()["results"][0]["rgbaValues"] == (
-        lower.get_json()["results"][0]["rgbaValues"]
+    assert (
+        upper.get_json()["results"][0]["rgbaValues"]
+        == (lower.get_json()["results"][0]["rgbaValues"])
     )
 
 
@@ -158,8 +161,9 @@ def test_rejected_keyword_as_foreground_returns_400(post_colors, keyword):
     response = post_colors(keyword, color_format="hex")
 
     assert response.status_code == 400
-    assert f"Invalid foregroundColor format at index 0: {keyword}" in (
-        response.get_json()["error"]
+    assert (
+        f"Invalid foregroundColor format at index 0: {keyword}"
+        in (response.get_json()["error"])
     )
 
 
@@ -175,8 +179,9 @@ def test_non_color_word_as_foreground_returns_400(post_colors):
     response = post_colors("banana", color_format="hex")
 
     assert response.status_code == 400
-    assert "Invalid foregroundColor format at index 0: banana" in (
-        response.get_json()["error"]
+    assert (
+        "Invalid foregroundColor format at index 0: banana"
+        in (response.get_json()["error"])
     )
 
 

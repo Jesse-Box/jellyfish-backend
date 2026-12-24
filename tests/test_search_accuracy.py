@@ -42,7 +42,9 @@ def test_every_sampled_color_reconstructs_exactly(background):
             for index, channel in enumerate((r, g, b))
         )
         if blended != target:
-            inexact.append({"target": target, "match": (r, g, b, alpha), "blended": blended})
+            inexact.append(
+                {"target": target, "match": (r, g, b, alpha), "blended": blended}
+            )
 
     assert inexact == [], (
         f"{len(inexact)}/{SAMPLE_SIZE} sampled colours did not reconstruct "

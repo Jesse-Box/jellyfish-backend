@@ -135,9 +135,7 @@ def test_malformed_background_is_reported_before_a_malformed_foreground(client):
     assert response.get_json()["error"] == "Invalid backgroundColor format: rgb()"
 
 
-@pytest.mark.parametrize(
-    "name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS
-)
+@pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)
 def test_malformed_colour_still_detects_as_its_function_format(name, kind, value):
     assert normalize_format(detect_format(value)) == FUNCTION_FORMATS[name][0]
 
