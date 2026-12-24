@@ -33,3 +33,7 @@ jobs:
       - name: ruff format
         if: always()
         run: python3 -m ruff format --check .
+
+      - name: mypy
+        if: always()
+        run: python3 -m mypy
