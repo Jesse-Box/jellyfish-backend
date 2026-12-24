@@ -10,5 +10,6 @@
 		}
 	},
 	"ruff.organizeImports": true,
-	"ruff.fixAll": true
+	"ruff.fixAll": true,
+	"mypy-type-checker.importStrategy": "fromEnvironment"
 }
