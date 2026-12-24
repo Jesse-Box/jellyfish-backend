@@ -1,259 +1,124 @@
 # 🪼 Jellyfish Backend
 
-**A Sentry Hackweek project which was entirely vibe-coded.** This was an exercise in learning Python by a Product Designer that largely has entry-level engineering abilities. I encourage anyone to improve the generated code with the intention of making it faster, clearer or simpler.
+Give it an opaque colour and a background colour, and it returns a translucent colour that looks the same against that background.
 
-![Python](https://img.shields.io/badge/python-3.13+-blue.svg)
-![Flask](https://img.shields.io/badge/flask-3.0.0-green.svg)
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+Colours can be written as a CSS named colour, hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()` or `oklch()`.
 
-## ✨ Features
+## Run
 
-- **🎯 Precise Color Matching**: Advanced algorithm finds optimal RGBA values with minimal visual error
-- **⚡ High Performance**: Processes 371+ colors per second with optimized mathematical calculations  
-- **🎨 Flexible Input**: Supports single colors or batches of multiple colors
-- **🌈 Multiple Formats**: Accepts both 3-digit (#fff) and 6-digit (#ffffff) hex colors
-- **📊 Detailed Responses**: Returns both CSS-ready rgba() strings and individual RGBA values
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.13+ (recommended) or 3.8+
-- pip (Python package manager)
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone <your-repo-url>
-   cd jellyfish-backend
-   ```
-
-2. **Create and activate virtual environment:**
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   python3 -m pip install -r requirements.txt
-   ```
-
-4. **Run the application:**
-   ```bash
-   python3 -m src.app
-   ```
-
-The API will be available at `http://127.0.0.1:5000`
-
-## 📋 Dependencies
-
-- **Flask 3.0.0** - Web framework
-- **Flask-CORS 4.0.0** - Cross-origin resource sharing
-- **sentry-sdk 2.35.0** - Error monitoring and performance tracking
-
-## 🛠 Development Environment
-
-### Starting the Dev Server
+Requires Python 3.13.
 
 ```bash
-# Activate virtual environment
+python3 -m venv venv
 source venv/bin/activate
-
-# Start the development server
+python3 -m pip install -r requirements.txt
 python3 -m src.app
 ```
 
-The server runs in debug mode with automatic reloading on code changes.
+This serves `http://127.0.0.1:5000`. Check it is up:
 
-### Development Tools
+```bash
+curl http://127.0.0.1:5000/
+```
 
-- **Debug Mode**: Enabled by default for development
-- **Auto-reload**: Server restarts automatically when code changes
-- **Error Tracking**: All errors are sent to Sentry for monitoring
-
-## 🎯 API Reference
-
-#### `POST /api/colors/`
-Calculate transparent RGBA values for foreground colors against a background.
-
-**Request Body:**
 ```json
 {
-  "backgroundColor": "#ffffff",
-  "foregroundColor": "#ff0000" // or ["#ff0000", "#00ff00", "#0000ff"]
+  "message": "Jellyfish Backend",
+  "status": "success"
 }
 ```
 
-**Response:**
+## Tests
+
+```bash
+python3 -m pytest
+```
+
+## Usage
+
+`POST /api/colors/` requires `colorFormat`, `backgroundColor` and `foregroundColor`. `foregroundColor` takes either a single colour or a list.
+
+Every colour in a request must be written in the declared `colorFormat`. Each row below is the same colour, pure red:
+
+| `colorFormat` | Syntax | Pure red |
+|---|---|---|
+| `named` | a CSS colour keyword | `red` |
+| `hex` | 3, 4, 6 or 8 digits | `#ff0000` |
+| `rgb` | `rgb(r g b)`, 0-255 | `rgb(255 0 0)` |
+| `hsl` | `hsl(h s% l%)` | `hsl(0 100% 50%)` |
+| `hwb` | `hwb(h w% b%)` | `hwb(0 0% 0%)` |
+| `lab` | `lab(l a b)` | `lab(53.241 80.092 67.203)` |
+| `lch` | `lch(l c h)` | `lch(53.241 104.552 39.999)` |
+| `oklab` | `oklab(l a b)`, l is 0-1 | `oklab(0.628 0.2249 0.1258)` |
+| `oklch` | `oklch(l c h)`, l is 0-1 | `oklch(0.628 0.2577 29.234)` |
+
+Also accepted:
+
+- Commas instead of spaces, and `rgba(...)` under `colorFormat: "rgb"` — `rgba(255, 0, 0, 0.5)`.
+- Percentages in any slot except a hue — `rgb(100% 0% 0%)`, `oklch(62.8% 0.2577 29.234)`.
+- Opacity, as a fourth value or after a slash — `rgb(255 0 0 / 50%)`. A colour that already has opacity is returned unchanged, with no translucent equivalent calculated.
+- `backgroundColor` must be fully opaque.
+
+### A single colour
+
+```bash
+curl -X POST http://127.0.0.1:5000/api/colors/ \
+  -H "Content-Type: application/json" \
+  -d '{"colorFormat": "hex", "backgroundColor": "#ffffff", "foregroundColor": "#808080"}'
+```
+
 ```json
 {
   "backgroundColor": "#ffffff",
   "results": [
     {
-      "originalHex": "#ff0000",
-      "rgba": "rgba(248, 0, 0, 1)",
-      "rgbaValues": {"r": 248, "g": 0, "b": 0, "a": 1}
+      "original": "#808080",
+      "rgba": "rgba(0, 0, 0, 0.5)",
+      "rgbaValues": {
+        "a": 0.5,
+        "b": 0,
+        "g": 0,
+        "r": 0
+      }
     }
   ],
   "status": "success"
 }
 ```
 
-## 💡 Usage Examples
-
-### Single Color Conversion
+### Several colours
 
 ```bash
-curl -X POST http://localhost:5000/api/colors/ \
+curl -X POST http://127.0.0.1:5000/api/colors/ \
   -H "Content-Type: application/json" \
-  -d '{
-    "backgroundColor": "#ffffff",
-    "foregroundColor": "#ff0000"
-  }'
+  -d '{"colorFormat": "named", "backgroundColor": "white", "foregroundColor": ["rebeccapurple", "cornflowerblue"]}'
 ```
 
-### Multiple Colors (Batch Processing)
-
-```bash
-curl -X POST http://localhost:5000/api/colors/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "backgroundColor": "#ffffff",
-    "foregroundColor": ["#ff0000", "#00ff00", "#0000ff"]
-  }'
-```
-
-### JavaScript Integration
-
-```javascript
-async function getTransparentColors(backgroundColor, foregroundColors) {
-  try {
-    const response = await fetch('/api/colors/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        backgroundColor,
-        foregroundColor: foregroundColors
-      })
-    });
-    
-    const data = await response.json();
-    
-    if (data.status === 'success') {
-      return data.results;
-    } else {
-      throw new Error(data.error);
+```json
+{
+  "backgroundColor": "white",
+  "results": [
+    {
+      "original": "rebeccapurple",
+      "rgba": "rgba(64, 0, 127, 0.8)",
+      "rgbaValues": {
+        "a": 0.8,
+        "b": 127,
+        "g": 0,
+        "r": 64
+      }
+    },
+    {
+      "original": "cornflowerblue",
+      "rgba": "rgba(1, 81, 225, 0.61)",
+      "rgbaValues": {
+        "a": 0.61,
+        "b": 225,
+        "g": 81,
+        "r": 1
+      }
     }
-  } catch (error) {
-    console.error('Color calculation failed:', error);
-    throw error;
-  }
-}
-
-// Usage
-const results = await getTransparentColors('#ffffff', ['#ff0000', '#00ff00']);
-results.forEach(result => {
-  console.log(`${result.originalHex} → ${result.rgba}`);
-});
-```
-
-## 🎨 Supported Color Formats
-
-| Format | Example | Auto-conversion |
-|--------|---------|----------------|
-| 6-digit hex | `#ffffff`, `#ff0000` | ✅ |
-| 3-digit hex | `#fff`, `#f00` | ✅ → `#ffffff`, `#ff0000` |
-
-## ⚡ Performance
-
-- **Single color**: ~3ms response time
-- **Batch processing**: ~1-3ms per color
-- **High throughput**: 371+ colors per second
-- **Optimized algorithm**: 74x faster than naive approaches
-
-## 🚨 Error Handling
-
-The API provides detailed error responses:
-
-### Validation Errors (400)
-```json
-{
-  "error": "backgroundColor is required",
-  "status": "error"
+  ],
+  "status": "success"
 }
 ```
-
-### Format Errors (400)
-```json
-{
-  "error": "Invalid foregroundColor format at index 0: ffffff. Expected format: #ffffff or #fff",
-  "status": "error"
-}
-```
-
-### Server Errors (500)
-```json
-{
-  "error": "Internal server error: <details>",
-  "status": "error"
-}
-```
-
-## 🔧 Algorithm Details
-
-The color blending algorithm:
-
-1. **Mathematical Optimization**: Solves the alpha blending equation mathematically
-2. **Quantization**: Rounds RGB values to multiples of 8 for consistency
-3. **Grid Search**: Tests a 3×3×3 grid around optimal points for best visual match
-4. **Error Minimization**: Uses squared error to find the closest color match
-5. **Alpha Precision**: Maintains 2-decimal alpha precision (matching JavaScript)
-
-## 📁 Project Structure
-
-```
-jellyfish-backend/
-├── src/
-│   ├── app.py               # Main Flask application
-│   ├── colors.py            # Color calculation logic
-│   └── validation.py        # Input validation
-├── requirements.txt          # Python dependencies
-├── API_USAGE_EXAMPLES.md    # Detailed API examples
-├── README.md                # This file
-├── LICENSE                  # MIT license
-└── venv/                    # Virtual environment
-```
-
-## 🔐 Security & Monitoring
-
-- **Sentry Integration**: All errors and performance metrics tracked
-- **Input Validation**: Strict validation of all color inputs
-- **CORS Protection**: Configured for cross-origin security
-- **Error Sanitization**: Prevents sensitive information leakage
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-If you encounter any issues:
-
-1. Check the [API_USAGE_EXAMPLES.md](API_USAGE_EXAMPLES.md) for detailed examples
-2. Verify your color formats match the supported patterns
-3. Check server logs for detailed error information
-4. Review Sentry dashboard for production issues
-
----
-
-**Built with ❤️ for designers and developers who need perfect color transparency.**
