@@ -1,4 +1,4 @@
-from .parsers import detect_format, parse_to_rgb, rgb_to_format
+from .parsers import detect_format, parse_color, parse_to_rgb, rgb_to_format
 
 
 def blend_channel(bg, fg, alpha):
@@ -80,7 +80,19 @@ def calculate_transparent_colors(foreground_colors, background_color):
     results = []
 
     for color in foreground_colors:
-        target_rgb = parse_to_rgb(color)
+        *target_rgb, alpha = parse_color(color)
+
+        if alpha < 1:  # Already see-through: nothing to calculate, hand it back
+            r, g, b = target_rgb
+            results.append(
+                {
+                    "original": color,
+                    "rgba": color,
+                    "rgbaValues": {"r": r, "g": g, "b": b, "a": round(alpha, 3)},
+                }
+            )
+            continue
+
         match = find_best_rgba_match(tuple(target_rgb), tuple(background_rgb))
         r, g, b, a = match
         fmt = detect_format(color)

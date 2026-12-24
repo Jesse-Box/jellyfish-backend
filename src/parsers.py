@@ -21,6 +21,8 @@ COLOR_FORMATS = ("named", "hex", "rgb", "hsl", "hwb", "lab", "lch", "oklab", "ok
 
 
 def detect_format(color):
+    if not isinstance(color, str):
+        return None
     color = color.strip()
     if color.lower() in NAMED_COLORS:
         return "named"
@@ -48,11 +50,41 @@ def is_valid_color(color):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def _parse_values(color):
-    """Extract numeric values from a CSS color function, ignoring % and /."""
+# What 100% means in each slot of a color function. None means the slot is a
+# hue, which can't be written as a percentage.
+_FULL_SCALE = {
+    "rgb":   (255, 255, 255),
+    "hsl":   (None, 100, 100),
+    "hwb":   (None, 100, 100),
+    "lab":   (100, 125, 125),
+    "lch":   (100, 150, None),
+    "oklab": (1, 0.4, 0.4),
+    "oklch": (1, 0.4, None),
+}
+
+
+def _parse_number(token, full_scale):
+    """Read one value, turning a percentage into the slot's own units."""
+    is_percent = token.endswith("%")
+    if is_percent and full_scale is None:
+        raise ValueError(f"Percentage not allowed here: {token}")
+    number = float(token[:-1] if is_percent else token)
+    if not math.isfinite(number):
+        raise ValueError(f"Not a finite number: {token}")
+    return number * full_scale / 100 if is_percent else number
+
+
+def _parse_function(color, fmt):
+    """Read a CSS color function into its three values and its opacity (0-1)."""
     inner = re.sub(r"^[a-z]+\(|\)$", "", color.strip(), flags=re.IGNORECASE)
-    tokens = re.split(r"[\s,/]+", inner.strip())
-    return [float(t.rstrip("%")) for t in tokens if t]
+    tokens = [t for t in re.split(r"[\s,/]+", inner.strip()) if t]
+    if len(tokens) not in (3, 4):
+        raise ValueError(f"Expected 3 values and an optional opacity: {color}")
+
+    scales = _FULL_SCALE[normalize_format(fmt)]
+    values = [_parse_number(t, scale) for t, scale in zip(tokens, scales)]
+    alpha = _clamp(_parse_number(tokens[3], 1), 0, 1) if len(tokens) == 4 else 1
+    return values, alpha
 
 
 def _clamp(value, lo=0, hi=255):
@@ -239,57 +271,47 @@ def _oklch_to_rgb(L, C, H):
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def parse_to_rgb(color):
-    """Parse any supported color string to (r, g, b) tuple, 0-255."""
+def parse_color(color):
+    """Parse any supported color string to (r, g, b, a): r, g, b 0-255, a 0-1."""
     color = color.strip()
     fmt = detect_format(color)
 
     if fmt == "named":
-        return NAMED_COLORS[color.lower()]
+        return (*NAMED_COLORS[color.lower()], 1)
 
     if fmt == "hex":
-        hex_str = color.replace("#", "")
-        if len(hex_str) == 3:
-            hex_str = "".join(c * 2 for c in hex_str)
-        elif len(hex_str) == 4:      # #rgba → expand RGB, drop alpha
-            hex_str = "".join(c * 2 for c in hex_str[:3])
-        elif len(hex_str) == 8:      # #rrggbbaa → drop alpha
-            hex_str = hex_str[:6]
-        n = int(hex_str, 16)
-        return (n >> 16) & 255, (n >> 8) & 255, n & 255
+        digits = color[1:]
+        if len(digits) in (3, 4):    # #rgb / #rgba → double every digit
+            digits = "".join(c * 2 for c in digits)
+        r, g, b, *alpha = bytes.fromhex(digits)
+        return r, g, b, alpha[0] / 255 if alpha else 1
 
-    vals = _parse_values(color)
+    if fmt is None:
+        raise ValueError(f"Unsupported color format: {color}")
+
+    (x, y, z), alpha = _parse_function(color, fmt)
 
     if fmt in ("rgb", "rgba"):
-        return _clamp(round(vals[0])), _clamp(round(vals[1])), _clamp(round(vals[2]))
+        rgb = round(x), round(y), round(z)
+    elif fmt == "hsl":
+        rgb = _hsl_to_rgb(x % 360, y / 100, z / 100)
+    elif fmt == "hwb":
+        rgb = _hwb_to_rgb(x % 360, y / 100, z / 100)
+    elif fmt == "lab":
+        rgb = _lab_to_rgb(x, y, z)
+    elif fmt == "lch":
+        rgb = _lch_to_rgb(x, y, z)
+    elif fmt == "oklab":
+        rgb = _oklab_to_rgb(x, y, z)
+    else:
+        rgb = _oklch_to_rgb(x, y, z)
 
-    if fmt == "hsl":
-        return _hsl_to_rgb(vals[0] % 360, vals[1] / 100, vals[2] / 100)
+    return (*(_clamp(channel) for channel in rgb), alpha)
 
-    if fmt == "hwb":
-        return _hwb_to_rgb(vals[0] % 360, vals[1] / 100, vals[2] / 100)
 
-    if fmt == "lab":
-        return _lab_to_rgb(vals[0], vals[1], vals[2])
-
-    if fmt == "lch":
-        return _lch_to_rgb(vals[0], vals[1], vals[2])
-
-    if fmt == "oklch":
-        # L may be expressed as % (e.g. 40.1% → 0.401) — already stripped by _parse_values
-        # Detect if original string had % on L
-        inner = re.sub(r"^oklch\(|\)$", "", color.strip(), flags=re.IGNORECASE)
-        first_token = re.split(r"[\s,/]+", inner.strip())[0]
-        L = vals[0] / 100 if "%" in first_token else vals[0]
-        return _oklch_to_rgb(L, vals[1], vals[2])
-
-    if fmt == "oklab":
-        inner = re.sub(r"^oklab\(|\)$", "", color.strip(), flags=re.IGNORECASE)
-        first_token = re.split(r"[\s,/]+", inner.strip())[0]
-        L = vals[0] / 100 if "%" in first_token else vals[0]
-        return _oklab_to_rgb(L, vals[1], vals[2])
-
-    raise ValueError(f"Unsupported color format: {color}")
+def parse_to_rgb(color):
+    """Parse any supported color string to (r, g, b), ignoring its opacity."""
+    return parse_color(color)[:3]
 
 
 def rgb_to_format(r, g, b, a, fmt, original=None):
