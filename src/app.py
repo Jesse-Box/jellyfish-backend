@@ -3,6 +3,7 @@ from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
 from .colors import calculate_transparent_colors
+from .parsers import describe_formats
 from .validation import validate_foreground_list, validate_request
 
 sentry_sdk.init(
@@ -22,6 +23,15 @@ CORS(jellyfish)
 @jellyfish.route("/")
 def get_data() -> Response:
     return jsonify({"message": "Jellyfish Backend", "status": "success"})
+
+
+@jellyfish.route("/api/formats/", methods=["GET"], strict_slashes=False)
+def get_formats() -> Response:
+    response = jsonify({"formats": describe_formats(), "status": "success"})
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    response.add_etag()
+    response.make_conditional(request)
+    return response
 
 
 @jellyfish.route("/api/colors/", methods=["POST"], strict_slashes=False)
