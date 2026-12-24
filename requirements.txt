@@ -4,3 +4,5 @@ sentry-sdk==2.35.0
 gunicorn==23.0.0
 pytest==9.2.0
 ruff==0.17.8
+mypy==1.18.2
+types-Flask-Cors==6.0.3.20260712
