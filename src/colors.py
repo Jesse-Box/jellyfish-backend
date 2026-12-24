@@ -1,11 +1,28 @@
-from .parsers import detect_format, parse_color, parse_to_rgb, rgb_to_format
+from typing import TypedDict, cast
+
+from .parsers import RGB, RGBA, detect_format, parse_color, parse_to_rgb, rgb_to_format
 
 
-def blend_channel(bg, fg, alpha):
+class RGBAValues(TypedDict):
+    r: int
+    g: int
+    b: int
+    a: float
+
+
+class ColorResult(TypedDict):
+    original: str
+    rgba: str
+    rgbaValues: RGBAValues
+
+
+def blend_channel(bg: float, fg: float, alpha: float) -> int:
     return round(alpha * fg + (1 - alpha) * bg)
 
 
-def find_best_rgba_match(target_rgb, background_rgb, alpha_steps=100):
+def find_best_rgba_match(
+    target_rgb: RGB, background_rgb: RGB, alpha_steps: int = 100
+) -> list[float] | None:
     best_match = None
     min_error = float("inf")
 
@@ -62,7 +79,9 @@ def find_best_rgba_match(target_rgb, background_rgb, alpha_steps=100):
     return best_match
 
 
-def calculate_transparent_colors(foreground_colors, background_color):
+def calculate_transparent_colors(
+    foreground_colors: str | list[str], background_color: str
+) -> list[ColorResult]:
     """
     Calculate transparent RGBA values for given foreground colors against a background.
 
@@ -77,13 +96,13 @@ def calculate_transparent_colors(foreground_colors, background_color):
         foreground_colors = [foreground_colors]
 
     background_rgb = parse_to_rgb(background_color)
-    results = []
+    results: list[ColorResult] = []
 
     for color in foreground_colors:
-        *target_rgb, alpha = parse_color(color)
+        target_r, target_g, target_b, alpha = parse_color(color)
 
         if alpha < 1:  # Already see-through: nothing to calculate, hand it back
-            r, g, b = target_rgb
+            r, g, b = target_r, target_g, target_b
             results.append(
                 {
                     "original": color,
@@ -93,8 +112,8 @@ def calculate_transparent_colors(foreground_colors, background_color):
             )
             continue
 
-        match = find_best_rgba_match(tuple(target_rgb), tuple(background_rgb))
-        r, g, b, a = match
+        match = find_best_rgba_match((target_r, target_g, target_b), background_rgb)
+        r, g, b, a = cast(RGBA, match)
         fmt = detect_format(color)
 
         results.append(

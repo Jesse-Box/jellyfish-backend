@@ -1,5 +1,5 @@
 import sentry_sdk
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
 from .colors import calculate_transparent_colors
@@ -20,12 +20,12 @@ CORS(jellyfish)
 
 
 @jellyfish.route("/")
-def get_data():
+def get_data() -> Response:
     return jsonify({"message": "Jellyfish Backend", "status": "success"})
 
 
 @jellyfish.route("/api/colors/", methods=["POST"], strict_slashes=False)
-def process_colors():
+def process_colors() -> Response | tuple[Response, int]:
     """
     Process foreground and background colors to calculate transparent RGBA values.
 

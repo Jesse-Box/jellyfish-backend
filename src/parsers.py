@@ -1,11 +1,15 @@
 import math
 import re
+from typing import cast
 
 from .named_colors import NAMED_COLORS
 
+type RGB = tuple[int, int, int]
+type RGBA = tuple[int, int, int, float]
+
 # ── Format detection ──────────────────────────────────────────────────────────
 
-_PATTERNS = {
+_PATTERNS: dict[str, re.Pattern[str]] = {
     "hex": re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"),
     "rgba": re.compile(r"^rgba\(", re.IGNORECASE),
     "rgb": re.compile(r"^rgb\(", re.IGNORECASE),
@@ -17,12 +21,22 @@ _PATTERNS = {
     "lab": re.compile(r"^lab\(", re.IGNORECASE),
 }
 
-COLOR_FORMATS = ("named", "hex", "rgb", "hsl", "hwb", "lab", "lch", "oklab", "oklch")
+COLOR_FORMATS: tuple[str, ...] = (
+    "named",
+    "hex",
+    "rgb",
+    "hsl",
+    "hwb",
+    "lab",
+    "lch",
+    "oklab",
+    "oklch",
+)
 
-DETECTABLE_FORMATS = ("named", *_PATTERNS)
+DETECTABLE_FORMATS: tuple[str, ...] = ("named", *_PATTERNS)
 
 
-def detect_format(color):
+def detect_format(color: object) -> str | None:
     if not isinstance(color, str):
         return None
     color = color.strip()
@@ -34,16 +48,16 @@ def detect_format(color):
     return None
 
 
-def normalize_format(fmt):
+def normalize_format(fmt: str | None) -> str | None:
     return "rgb" if fmt == "rgba" else fmt
 
 
-def is_valid_color(color):
+def is_valid_color(color: object) -> bool:
     if detect_format(color) is None:
         return False
 
     try:
-        parse_to_rgb(color)
+        parse_to_rgb(cast(str, color))
     except (ValueError, OverflowError):
         return False
 
@@ -289,7 +303,7 @@ def _oklch_to_rgb(L, C, H):
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
-def parse_color(color):
+def parse_color(color: str) -> RGBA:
     """Parse any supported color string to (r, g, b, a): r, g, b 0-255, a 0-1."""
     color = color.strip()
     fmt = detect_format(color)
@@ -327,12 +341,14 @@ def parse_color(color):
     return (*(_clamp(channel) for channel in rgb), alpha)
 
 
-def parse_to_rgb(color):
+def parse_to_rgb(color: str) -> RGB:
     """Parse any supported color string to (r, g, b), ignoring its opacity."""
     return parse_color(color)[:3]
 
 
-def rgb_to_format(r, g, b, a, fmt, original=None):
+def rgb_to_format(
+    r: int, g: int, b: int, a: float, fmt: str | None, original: str | None = None
+) -> str:
     """
     Convert (r, g, b, a) back to the given format string.
     `original` is the original input string (used to preserve % notation in oklch,
