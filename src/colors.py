@@ -132,11 +132,13 @@ def calculate_transparent_colors(
     Calculate transparent RGBA values for given foreground colors against a background.
 
     Args:
-        foreground_colors: str or list of str - color(s) to convert (any supported format)
+        foreground_colors: a color string, a list of them, or a list of entries each
+            pairing a color with an optional client-supplied id
         background_color: str - background color (any supported format)
 
     Returns:
-        list of dict - each containing original color string and calculated result
+        list of dict - each containing the original color string, the calculated result,
+        and the entry's id when one was supplied
     """
     background_rgb = parse_to_rgb(background_color)
     results: list[ColorResult] = []
