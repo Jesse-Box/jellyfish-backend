@@ -1,4 +1,10 @@
-from .parsers import COLOR_FORMATS, detect_format, is_valid_color, normalize_format
+from .parsers import (
+    COLOR_FORMATS,
+    detect_format,
+    is_valid_color,
+    normalize_format,
+    parse_color,
+)
 
 
 def is_valid_hex(color):
@@ -28,10 +34,16 @@ def validate_request(request):
     if not request.is_json:
         return "Content-Type must be application/json"
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
+
+    if data is None:
+        return "Request body must be valid JSON"
 
     if not data:
         return "No JSON data provided"
+
+    if not isinstance(data, dict):
+        return "Request body must be a JSON object"
 
     background_color = data.get("backgroundColor")
     foreground_color = data.get("foregroundColor")
@@ -58,6 +70,9 @@ def validate_request(request):
             f"backgroundColor does not match colorFormat "
             f"'{color_format}': {background_color}"
         )
+
+    if parse_color(background_color)[3] < 1:
+        return f"backgroundColor must be fully opaque: {background_color}"
 
 
 def validate_foreground_list(foreground_list, color_format):

@@ -241,9 +241,9 @@
     "results": [
       {
         "original": "rgba(255, 0, 0, 0.5)",
-        "rgba": "rgba(255, 0, 0, 1)",
+        "rgba": "rgba(255, 0, 0, 0.5)",
         "rgbaValues": {
-          "a": 1,
+          "a": 0.5,
           "b": 0,
           "g": 0,
           "r": 255

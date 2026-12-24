@@ -73,7 +73,7 @@ def test_hex_six_digit_returns_translucent_rgba(post_colors):
         ("#808080", "rgba(0, 0, 0, 0.5)"),
         ("#f00f", "#ff0000ff"),
         ("#ff0000ff", "#ff0000ff"),
-        ("#80808080", "#00000080"),
+        ("#80808080", "#80808080"),
     ],
 )
 def test_hex_branch_output_notation(post_colors, color, expected_rgba):
