@@ -1,4 +1,4 @@
-from typing import TypedDict, cast
+from typing import NamedTuple, NotRequired, TypedDict, cast
 
 from .parsers import RGB, RGBA, detect_format, parse_color, parse_to_rgb, rgb_to_format
 
@@ -14,6 +14,51 @@ class ColorResult(TypedDict):
     original: str
     rgba: str
     rgbaValues: RGBAValues
+    id: NotRequired[str]
+
+
+class ForegroundEntry(NamedTuple):
+    value: str
+    id: str | None = None
+
+
+def foreground_entries(foreground_color: object) -> list[ForegroundEntry]:
+    if isinstance(foreground_color, str):
+        return [ForegroundEntry(foreground_color)]
+
+    if not isinstance(foreground_color, list):
+        return []
+
+    items: list[object] = list(foreground_color)
+    entries: list[ForegroundEntry] = []
+
+    for item in items:
+        if isinstance(item, dict):
+            fields: dict[object, object] = dict(item)
+            value = fields.get("value")
+            identifier = fields.get("id")
+            if isinstance(value, str):
+                entries.append(
+                    ForegroundEntry(
+                        value, identifier if isinstance(identifier, str) else None
+                    )
+                )
+        elif isinstance(item, str):
+            entries.append(ForegroundEntry(item))
+
+    return entries
+
+
+def _as_entries(
+    foreground_colors: str | list[str] | list[ForegroundEntry],
+) -> list[ForegroundEntry]:
+    if isinstance(foreground_colors, str):
+        return [ForegroundEntry(foreground_colors)]
+
+    return [
+        item if isinstance(item, ForegroundEntry) else ForegroundEntry(item)
+        for item in foreground_colors
+    ]
 
 
 def blend_channel(bg: float, fg: float, alpha: float) -> int:
@@ -80,7 +125,8 @@ def find_best_rgba_match(
 
 
 def calculate_transparent_colors(
-    foreground_colors: str | list[str], background_color: str
+    foreground_colors: str | list[str] | list[ForegroundEntry],
+    background_color: str,
 ) -> list[ColorResult]:
     """
     Calculate transparent RGBA values for given foreground colors against a background.
@@ -92,36 +138,33 @@ def calculate_transparent_colors(
     Returns:
         list of dict - each containing original color string and calculated result
     """
-    if isinstance(foreground_colors, str):
-        foreground_colors = [foreground_colors]
-
     background_rgb = parse_to_rgb(background_color)
     results: list[ColorResult] = []
 
-    for color in foreground_colors:
+    for entry in _as_entries(foreground_colors):
+        color = entry.value
         target_r, target_g, target_b, alpha = parse_color(color)
 
         if alpha < 1:  # Already see-through: nothing to calculate, hand it back
             r, g, b = target_r, target_g, target_b
-            results.append(
-                {
-                    "original": color,
-                    "rgba": color,
-                    "rgbaValues": {"r": r, "g": g, "b": b, "a": round(alpha, 3)},
-                }
-            )
-            continue
-
-        match = find_best_rgba_match((target_r, target_g, target_b), background_rgb)
-        r, g, b, a = cast(RGBA, match)
-        fmt = detect_format(color)
-
-        results.append(
-            {
+            result: ColorResult = {
+                "original": color,
+                "rgba": color,
+                "rgbaValues": {"r": r, "g": g, "b": b, "a": round(alpha, 3)},
+            }
+        else:
+            match = find_best_rgba_match((target_r, target_g, target_b), background_rgb)
+            r, g, b, a = cast(RGBA, match)
+            fmt = detect_format(color)
+            result = {
                 "original": color,
                 "rgba": rgb_to_format(r, g, b, a, fmt, original=color),
                 "rgbaValues": {"r": r, "g": g, "b": b, "a": a},
             }
-        )
+
+        if entry.id is not None:
+            result["id"] = entry.id
+
+        results.append(result)
 
     return results
