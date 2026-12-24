@@ -7,7 +7,7 @@ from .validation import validate_foreground_list, validate_request
 
 sentry_sdk.init(
     dsn="https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
-    send_default_pii=True,
+    send_default_pii=False,
     traces_sample_rate=1.0,
     profiles_sample_rate=1.0,
 )
