@@ -2,8 +2,8 @@ import sentry_sdk
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
-from .colors import calculate_transparent_colors
-from .validation import validate_foreground_list, validate_request
+from .colors import calculate_transparent_colors, foreground_entries
+from .validation import foreground_values, validate_foreground_list, validate_request
 
 sentry_sdk.init(
     dsn="https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
@@ -32,7 +32,11 @@ def process_colors() -> Response | tuple[Response, int]:
     Expected JSON payload:
     {
         "backgroundColor": "#ffffff",
-        "foregroundColor": "#ff0000" or ["#ff0000", "#00ff00", "#0000ff"]
+        "colorFormat": "hex",
+        "foregroundColor": one of
+            "#ff0000"
+            ["#ff0000", "#00ff00"]
+            [{"id": "a1", "value": "#ff0000"}, {"id": "b2", "value": "#00ff00"}]
     }
 
     Returns:
@@ -40,9 +44,10 @@ def process_colors() -> Response | tuple[Response, int]:
         "backgroundColor": "#ffffff",
         "results": [
             {
-                "originalHex": "#ff0000",
-                "rgba": "rgba(255, 0, 0, 1)",
-                "rgbaValues": {"r": 255, "g": 0, "b": 0, "a": 1}
+                "original": "#ff0000",
+                "rgba": "#ff0000",
+                "rgbaValues": {"r": 255, "g": 0, "b": 0, "a": 1},
+                "id": "a1"
             }
         ],
         "status": "success"
@@ -56,13 +61,10 @@ def process_colors() -> Response | tuple[Response, int]:
 
         # Validate foreground color(s)
         foreground_color = request.get_json().get("foregroundColor")
-        foreground_list = (
-            foreground_color
-            if isinstance(foreground_color, list)
-            else [foreground_color]
-        )
         color_format = request.get_json().get("colorFormat")
-        error = validate_foreground_list(foreground_list, color_format)
+        error = validate_foreground_list(
+            foreground_values(foreground_color), color_format
+        )
         if error:
             return jsonify({"error": error, "status": "error"}), 400
 
@@ -70,7 +72,9 @@ def process_colors() -> Response | tuple[Response, int]:
 
         # Calculate transparent colors
         with sentry_sdk.start_transaction(name="calculate_transparent_colors"):
-            results = calculate_transparent_colors(foreground_color, background_color)
+            results = calculate_transparent_colors(
+                foreground_entries(foreground_color), background_color
+            )
 
         return jsonify(
             {
