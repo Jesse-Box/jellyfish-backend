@@ -1,3 +1,5 @@
+from flask import Request
+
 from .parsers import (
     COLOR_FORMATS,
     detect_format,
@@ -7,7 +9,7 @@ from .parsers import (
 )
 
 
-def validate_request(request):
+def validate_request(request: Request) -> str | None:
     if not request.is_json:
         return "Content-Type must be application/json"
 
@@ -51,8 +53,12 @@ def validate_request(request):
     if parse_color(background_color)[3] < 1:
         return f"backgroundColor must be fully opaque: {background_color}"
 
+    return None
 
-def validate_foreground_list(foreground_list, color_format):
+
+def validate_foreground_list(
+    foreground_list: list[object], color_format: str
+) -> str | None:
     for i, color in enumerate(foreground_list):
         if not is_valid_color(color):
             return f"Invalid foregroundColor format at index {i}: {color}"
@@ -62,3 +68,5 @@ def validate_foreground_list(foreground_list, color_format):
                 f"foregroundColor at index {i} does not match colorFormat "
                 f"'{color_format}': {color}"
             )
+
+    return None
