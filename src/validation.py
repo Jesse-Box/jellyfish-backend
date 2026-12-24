@@ -7,29 +7,6 @@ from .parsers import (
 )
 
 
-def is_valid_hex(color):
-    if not isinstance(color, str):
-        return False
-    color = color.strip()
-    if not color.startswith("#"):
-        return False
-    hex_part = color[1:]
-    if len(hex_part) not in [3, 6]:
-        return False
-    try:
-        int(hex_part, 16)
-        return True
-    except ValueError:
-        return False
-
-
-def normalize_hex(color):
-    color = color.strip()
-    if len(color) == 4:  # #RGB -> #RRGGBB
-        return "#" + "".join([c * 2 for c in color[1:]])
-    return color
-
-
 def validate_request(request):
     if not request.is_json:
         return "Content-Type must be application/json"

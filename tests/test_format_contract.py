@@ -4,8 +4,8 @@ import os
 import pytest
 
 from src.parsers import (
-    _PATTERNS,
     COLOR_FORMATS,
+    DETECTABLE_FORMATS,
     detect_format,
     normalize_format,
 )
@@ -251,7 +251,7 @@ def test_invalid_background_is_reported_before_a_mismatch(client):
 
 
 def test_every_detectable_format_normalizes_into_the_enum():
-    detectable = {"named", *_PATTERNS}
+    detectable = set(DETECTABLE_FORMATS)
 
     assert {normalize_format(fmt) for fmt in detectable} == set(COLOR_FORMATS)
 

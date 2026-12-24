@@ -19,6 +19,8 @@ _PATTERNS = {
 
 COLOR_FORMATS = ("named", "hex", "rgb", "hsl", "hwb", "lab", "lch", "oklab", "oklch")
 
+DETECTABLE_FORMATS = ("named", *_PATTERNS)
+
 
 def detect_format(color):
     if not isinstance(color, str):
