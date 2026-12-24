@@ -175,3 +175,28 @@ def test_validating_requests_are_unchanged_by_the_malformed_input_fix(client):
 
         assert response.status_code == 200, (case, response.get_json())
         assert response.get_json()["results"] == case["results"], case
+
+
+EXTREME_CASES = [
+    (name, template.format(name=name))
+    for name in FUNCTION_FORMATS
+    for template in ("{name}(1e308 1e308 1e308)", "{name}(-1e308 -1e308 -1e308)")
+]
+EXTREME_IDS = [value for _, value in EXTREME_CASES]
+
+
+@pytest.mark.parametrize("name, value", EXTREME_CASES, ids=EXTREME_IDS)
+def test_extreme_values_never_produce_a_server_error(client, name, value):
+    color_format, background = FUNCTION_FORMATS[name]
+
+    response = client.post(
+        "/api/colors/",
+        json={
+            "colorFormat": color_format,
+            "backgroundColor": background,
+            "foregroundColor": value,
+        },
+    )
+
+    assert response.status_code != 500, response.get_json()
+    assert response.status_code in (200, 400), response.get_json()
