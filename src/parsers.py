@@ -35,6 +35,41 @@ COLOR_FORMATS: tuple[str, ...] = (
 
 DETECTABLE_FORMATS: tuple[str, ...] = ("named", *_PATTERNS)
 
+COLOR_FORMAT_LABELS: dict[str, str] = {
+    "named": "Named",
+    "hex": "Hex",
+    "rgb": "RGB",
+    "hsl": "HSL",
+    "hwb": "HWB",
+    "lab": "Lab",
+    "lch": "LCH",
+    "oklab": "OKLab",
+    "oklch": "OKLCH",
+}
+
+COLOR_FORMAT_EXAMPLES: dict[str, str] = {
+    "named": "red",
+    "hex": "#ff0000",
+    "rgb": "rgb(255 0 0)",
+    "hsl": "hsl(0 100% 50%)",
+    "hwb": "hwb(0 0% 0%)",
+    "lab": "lab(54.29 80.81 69.89)",
+    "lch": "lch(54.29 106.84 40.86)",
+    "oklab": "oklab(62.8% 0.2248 0.1258)",
+    "oklch": "oklch(62.8% 0.2577 29.23)",
+}
+
+
+def describe_formats() -> list[dict[str, str]]:
+    return [
+        {
+            "name": fmt,
+            "label": COLOR_FORMAT_LABELS[fmt],
+            "example": COLOR_FORMAT_EXAMPLES[fmt],
+        }
+        for fmt in COLOR_FORMATS
+    ]
+
 
 def detect_format(color: object) -> str | None:
     if not isinstance(color, str):
