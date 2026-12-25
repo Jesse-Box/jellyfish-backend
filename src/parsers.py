@@ -131,11 +131,13 @@ _CHANNEL_NAMES: dict[tuple[str, str], str] = {
 _ALPHA_NAME = "opacity"
 
 _CHANNEL_MESSAGES: dict[str, str] = {
-    "not-a-number": "'{name}' must be a number, got \"{token}\"",
-    "not-finite": "'{name}' must be a finite number, got \"{token}\"",
-    "percentage-not-allowed": "'{name}' can't be a percentage, got \"{token}\"",
-    "angle-not-allowed": "'{name}' can't be an angle, got \"{token}\"",
-    "none-not-allowed": "'{name}' can't be none in comma syntax",
+    "not-a-number": "'{name}' must be a number, but string \"{token}\" was sent.",
+    "not-finite": "'{name}' must be a finite number, but \"{token}\" was sent.",
+    "percentage-not-allowed": (
+        "'{name}' can't be a percentage, but \"{token}\" was sent."
+    ),
+    "angle-not-allowed": "'{name}' can't be an angle, but \"{token}\" was sent.",
+    "none-not-allowed": "'{name}' can't be none in comma syntax.",
 }
 
 _FORMAT_ARTICLES: dict[str, str] = {
@@ -247,7 +249,7 @@ def _parse_function(color, fmt):
                     None,
                     "wrong-value-count",
                     f"{fmt}() needs 3 values and an optional opacity,"
-                    f" got {len(tokens)}",
+                    f" got {len(tokens)}.",
                 )
             ]
         )
@@ -533,7 +535,7 @@ def parse_color(color: str) -> RGBA:
                 ColorFailure(
                     None,
                     "not-representable",
-                    f'"{color}" can\'t be represented as a color',
+                    f'"{color}" can\'t be represented as a color.',
                 )
             ]
         ) from None

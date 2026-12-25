@@ -50,8 +50,8 @@ def first_message(name, kind):
     count = VALUE_COUNTS[kind]
     if count is None:
         channel = FIRST_CHANNEL_NAME[name]
-        return f"'{channel}' must be a number, got \"a\""
-    return f"{name}() needs 3 values and an optional opacity, got {count}"
+        return f"'{channel}' must be a number, but string \"a\" was sent."
+    return f"{name}() needs 3 values and an optional opacity, got {count}."
 
 
 def first_reason(kind):
@@ -162,7 +162,7 @@ def test_malformed_entry_in_a_list_reports_its_index(client):
 
     assert response.status_code == 400, response.get_json()
     assert response.get_json()["error"] == (
-        "foregroundColor at index 1: rgb() needs 3 values and an optional opacity, got 0"
+        "foregroundColor at index 1: rgb() needs 3 values and an optional opacity, got 0."
     )
 
 
@@ -178,7 +178,7 @@ def test_malformed_background_is_reported_before_a_malformed_foreground(client):
 
     assert response.status_code == 400, response.get_json()
     assert response.get_json()["error"] == (
-        "backgroundColor: rgb() needs 3 values and an optional opacity, got 0"
+        "backgroundColor: rgb() needs 3 values and an optional opacity, got 0."
     )
 
 

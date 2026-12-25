@@ -84,14 +84,14 @@ def _mismatch(value: object, color_format: str) -> ColorFailure:
     return ColorFailure(
         None,
         "format-mismatch",
-        f'Expected {format_article(color_format)} {color_format} color, got "{value}"',
+        f'Expected {format_article(color_format)} {color_format} color, got "{value}".',
     )
 
 
 def _diagnose_undetectable(value: str, color_format: str) -> ColorFailure:
     if color_format == "named":
         return ColorFailure(
-            None, "unrecognised-color", f'"{value}" is not a CSS color name'
+            None, "unrecognised-color", f'"{value}" is not a CSS color name.'
         )
 
     if color_format == "hex" and value.startswith("#"):
@@ -101,14 +101,14 @@ def _diagnose_undetectable(value: str, color_format: str) -> ColorFailure:
             return ColorFailure(
                 None,
                 "hex-bad-digits",
-                f'Hex colors use digits 0-9 and letters a-f, got "{value}"',
+                f'Hex colors use digits 0-9 and letters a-f, got "{value}".',
             )
 
         if len(digits) not in _HEX_LENGTHS:
             return ColorFailure(
                 None,
                 "hex-bad-length",
-                f"Hex colors have 3, 4, 6 or 8 digits, got {len(digits)}",
+                f"Hex colors have 3, 4, 6 or 8 digits, got {len(digits)}.",
             )
 
     return _mismatch(value, color_format)
@@ -171,7 +171,7 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
         return [
             _finding(
                 "foregroundColor",
-                "foregroundColor must be either all strings or all objects, not a mix",
+                "foregroundColor must be either all strings or all objects, not a mix.",
             )
         ]
 
@@ -182,8 +182,8 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
             return [
                 _finding(
                     "foregroundColor",
-                    "foregroundColor must be an object with a value",
-                    f"foregroundColor at index {index} must be an object with a value",
+                    "foregroundColor must be an object with a value.",
+                    f"foregroundColor at index {index} must be an object with a value.",
                     index,
                 )
             ]
@@ -194,8 +194,8 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
             return [
                 _finding(
                     "foregroundColor",
-                    "foregroundColor is missing value",
-                    f"foregroundColor at index {index} is missing value",
+                    "foregroundColor is missing value.",
+                    f"foregroundColor at index {index} is missing value.",
                     index,
                 )
             ]
@@ -204,8 +204,8 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
             return [
                 _finding(
                     "foregroundColor",
-                    "foregroundColor value must be a string",
-                    f"foregroundColor value at index {index} must be a string",
+                    "foregroundColor value must be a string.",
+                    f"foregroundColor value at index {index} must be a string.",
                     index,
                 )
             ]
@@ -219,8 +219,8 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
             return [
                 _finding(
                     "foregroundColor",
-                    "foregroundColor id must be a non-empty string",
-                    f"foregroundColor id at index {index} must be a non-empty string",
+                    "foregroundColor id must be a non-empty string.",
+                    f"foregroundColor id at index {index} must be a non-empty string.",
                     index,
                 )
             ]
@@ -229,7 +229,7 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
             return [
                 _finding(
                     "foregroundColor",
-                    f"Duplicate foregroundColor id: {identifier}",
+                    f"Duplicate foregroundColor id: {identifier}.",
                     None,
                     index,
                     identifier,
@@ -252,18 +252,18 @@ def validate_request(request: Request) -> list[Finding]:
     which `validate_background` and `validate_foreground_list` then do together.
     """
     if not request.is_json:
-        return [_finding("body", "Content-Type must be application/json")]
+        return [_finding("body", "Content-Type must be application/json.")]
 
     data = request.get_json(silent=True)
 
     if data is None:
-        return [_finding("body", "Request body must be valid JSON")]
+        return [_finding("body", "Request body must be valid JSON.")]
 
     if not data:
-        return [_finding("body", "No JSON data provided")]
+        return [_finding("body", "No JSON data provided.")]
 
     if not isinstance(data, dict):
-        return [_finding("body", "Request body must be a JSON object")]
+        return [_finding("body", "Request body must be a JSON object.")]
 
     fields: dict[object, object] = dict(data)
     background_color = fields.get("backgroundColor")
@@ -271,20 +271,20 @@ def validate_request(request: Request) -> list[Finding]:
     color_format = fields.get("colorFormat")
 
     if not background_color:
-        return [_finding("backgroundColor", "backgroundColor is required")]
+        return [_finding("backgroundColor", "backgroundColor is required.")]
 
     if not foreground_color:
-        return [_finding("foregroundColor", "foregroundColor is required")]
+        return [_finding("foregroundColor", "foregroundColor is required.")]
 
     if not color_format:
-        return [_finding("colorFormat", "colorFormat is required")]
+        return [_finding("colorFormat", "colorFormat is required.")]
 
     if color_format not in COLOR_FORMATS:
         expected = ", ".join(COLOR_FORMATS)
         return [
             _finding_with_value(
                 "colorFormat",
-                f"Invalid colorFormat: {color_format}. Expected one of: {expected}",
+                f"Invalid colorFormat: {color_format}. Expected one of: {expected}.",
                 color_format,
             )
         ]
@@ -311,7 +311,7 @@ def validate_background(background_color: object, color_format: str) -> list[Fin
         ]
 
     if isinstance(background_color, str) and parse_color(background_color)[3] < 1:
-        message = f'backgroundColor must be fully opaque, got "{background_color}"'
+        message = f'backgroundColor must be fully opaque, got "{background_color}".'
         return [
             _finding_with_value(
                 "backgroundColor",

@@ -100,7 +100,7 @@ def test_transparent_background_is_rejected(post_colors, background):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        f'backgroundColor must be fully opaque, got "{background}"'
+        f'backgroundColor must be fully opaque, got "{background}".'
     )
 
 
@@ -127,11 +127,11 @@ def test_non_text_colors_are_a_client_error(client, bad):
 @pytest.mark.parametrize(
     "body, error",
     [
-        ("{bad", "Request body must be valid JSON"),
-        ("", "Request body must be valid JSON"),
-        ("{}", "No JSON data provided"),
-        ("[1]", "Request body must be a JSON object"),
-        ('"text"', "Request body must be a JSON object"),
+        ("{bad", "Request body must be valid JSON."),
+        ("", "Request body must be valid JSON."),
+        ("{}", "No JSON data provided."),
+        ("[1]", "Request body must be a JSON object."),
+        ('"text"', "Request body must be a JSON object."),
     ],
 )
 def test_unusable_bodies_are_a_client_error(client, body, error):

@@ -204,7 +204,7 @@ def test_invalid_colour_in_object_shape_still_reports_its_value(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'foregroundColor at index 0: Expected a hex color, got "banana"'
+        'foregroundColor at index 0: Expected a hex color, got "banana".'
     )
 
 
