@@ -114,15 +114,54 @@ _FULL_SCALE = {
 }
 
 
-def _parse_number(token, full_scale):
-    """Read one value, turning a percentage into the slot's own units."""
-    is_percent = token.endswith("%")
-    if is_percent and full_scale is None:
-        raise ValueError(f"Percentage not allowed here: {token}")
-    number = float(token[:-1] if is_percent else token)
+# Degrees per unit. Matched as a whole token rather than by suffix, because
+# "grad" ends with "rad" and a suffix test would read 200grad as 200 radians.
+_DEGREES_PER_UNIT: dict[str, float] = {
+    "turn": 360.0,
+    "grad": 0.9,
+    "deg": 1.0,
+    "rad": 180.0 / math.pi,
+}
+
+_ANGLE = re.compile(
+    r"^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(turn|grad|deg|rad)$",
+    re.IGNORECASE,
+)
+
+# The only functions CSS gives a legacy comma-separated form, which forbids none.
+_LEGACY_SYNTAX_FORMATS = frozenset({"rgb", "hsl"})
+
+
+def _finite(text: str, token: str) -> float:
+    number = float(text)
     if not math.isfinite(number):
         raise ValueError(f"Not a finite number: {token}")
-    return number * full_scale / 100 if is_percent else number
+    return number
+
+
+def _parse_number(
+    token: str, full_scale: float | None, allow_none: bool = True
+) -> float:
+    """Read one value, turning a percentage or an angle into the slot's own units."""
+    if token.lower() == "none":
+        if not allow_none:
+            raise ValueError(f"none is not allowed in legacy syntax: {token}")
+        return 0.0
+
+    angle = _ANGLE.match(token)
+    if angle:
+        if full_scale is not None:
+            raise ValueError(f"Angle not allowed here: {token}")
+        return (
+            _finite(angle.group(1), token) * _DEGREES_PER_UNIT[angle.group(2).lower()]
+        )
+
+    if token.endswith("%"):
+        if full_scale is None:
+            raise ValueError(f"Percentage not allowed here: {token}")
+        return _finite(token[:-1], token) * full_scale / 100
+
+    return _finite(token, token)
 
 
 def _parse_function(color, fmt):
@@ -132,9 +171,13 @@ def _parse_function(color, fmt):
     if len(tokens) not in (3, 4):
         raise ValueError(f"Expected 3 values and an optional opacity: {color}")
 
-    scales = _FULL_SCALE[normalize_format(fmt)]
-    values = [_parse_number(t, scale) for t, scale in zip(tokens, scales)]
-    alpha = _clamp(_parse_number(tokens[3], 1), 0, 1) if len(tokens) == 4 else 1
+    slot = normalize_format(fmt)
+    allow_none = not ("," in inner and slot in _LEGACY_SYNTAX_FORMATS)
+    scales = _FULL_SCALE[slot]
+    values = [_parse_number(t, scale, allow_none) for t, scale in zip(tokens, scales)]
+    alpha = (
+        _clamp(_parse_number(tokens[3], 1, allow_none), 0, 1) if len(tokens) == 4 else 1
+    )
     return values, alpha
 
 
