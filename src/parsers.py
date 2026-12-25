@@ -1,6 +1,6 @@
 import math
 import re
-from typing import cast
+from typing import NamedTuple, cast
 
 from .named_colors import NAMED_COLORS
 
@@ -114,6 +114,75 @@ _FULL_SCALE = {
 }
 
 
+_CHANNELS: dict[str, tuple[tuple[str, str], ...]] = {
+    "rgb": (("r", "Red"), ("g", "Green"), ("b", "Blue")),
+    "hsl": (("h", "Hue"), ("s", "Saturation"), ("l", "Lightness")),
+    "hwb": (("h", "Hue"), ("w", "Whiteness"), ("b", "Blackness")),
+    "lab": (("l", "Lightness"), ("a", "A axis"), ("b", "B axis")),
+    "lch": (("l", "Lightness"), ("c", "Chroma"), ("h", "Hue")),
+    "oklab": (("l", "Lightness"), ("a", "A axis"), ("b", "B axis")),
+    "oklch": (("l", "Lightness"), ("c", "Chroma"), ("h", "Hue")),
+}
+
+_CHANNEL_NAMES: dict[tuple[str, str], str] = {
+    (fmt, key): name for fmt, slots in _CHANNELS.items() for key, name in slots
+}
+
+_ALPHA_NAME = "Opacity"
+
+_CHANNEL_MESSAGES: dict[str, str] = {
+    "not-a-number": '{name} must be a number, got "{token}"',
+    "not-finite": '{name} must be a finite number, got "{token}"',
+    "percentage-not-allowed": '{name} can\'t be a percentage, got "{token}"',
+    "angle-not-allowed": '{name} can\'t be an angle, got "{token}"',
+    "none-not-allowed": "{name} can't be none in comma syntax",
+}
+
+_FORMAT_ARTICLES: dict[str, str] = {
+    "named": "a",
+    "hex": "a",
+    "lab": "a",
+    "rgb": "an",
+    "hsl": "an",
+    "hwb": "an",
+    "lch": "an",
+    "oklab": "an",
+    "oklch": "an",
+}
+
+
+class ColorFailure(NamedTuple):
+    channel: str | None
+    reason: str
+    message: str
+
+
+class ColorError(ValueError):
+    def __init__(self, failures: list[ColorFailure]) -> None:
+        super().__init__(failures[0].message if failures else "")
+        self.failures = failures
+
+
+class _SlotError(ValueError):
+    def __init__(self, reason: str, token: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.token = token
+
+
+def channel_name(fmt: str, channel: str) -> str:
+    return _CHANNEL_NAMES[(fmt, channel)]
+
+
+def channel_message(fmt: str, channel: str | None, reason: str, token: str) -> str:
+    name = _ALPHA_NAME if channel is None else _CHANNEL_NAMES[(fmt, channel)]
+    return _CHANNEL_MESSAGES[reason].format(name=name, token=token)
+
+
+def format_article(fmt: str) -> str:
+    return _FORMAT_ARTICLES[fmt]
+
+
 # Degrees per unit. Matched as a whole token rather than by suffix, because
 # "grad" ends with "rad" and a suffix test would read 200grad as 200 radians.
 _DEGREES_PER_UNIT: dict[str, float] = {
@@ -133,9 +202,12 @@ _LEGACY_SYNTAX_FORMATS = frozenset({"rgb", "hsl"})
 
 
 def _finite(text: str, token: str) -> float:
-    number = float(text)
+    try:
+        number = float(text)
+    except ValueError:
+        raise _SlotError("not-a-number", token) from None
     if not math.isfinite(number):
-        raise ValueError(f"Not a finite number: {token}")
+        raise _SlotError("not-finite", token)
     return number
 
 
@@ -145,20 +217,20 @@ def _parse_number(
     """Read one value, turning a percentage or an angle into the slot's own units."""
     if token.lower() == "none":
         if not allow_none:
-            raise ValueError(f"none is not allowed in legacy syntax: {token}")
+            raise _SlotError("none-not-allowed", token)
         return 0.0
 
     angle = _ANGLE.match(token)
     if angle:
         if full_scale is not None:
-            raise ValueError(f"Angle not allowed here: {token}")
+            raise _SlotError("angle-not-allowed", token)
         return (
             _finite(angle.group(1), token) * _DEGREES_PER_UNIT[angle.group(2).lower()]
         )
 
     if token.endswith("%"):
         if full_scale is None:
-            raise ValueError(f"Percentage not allowed here: {token}")
+            raise _SlotError("percentage-not-allowed", token)
         return _finite(token[:-1], token) * full_scale / 100
 
     return _finite(token, token)
@@ -169,15 +241,54 @@ def _parse_function(color, fmt):
     inner = re.sub(r"^[a-z]+\(|\)$", "", color.strip(), flags=re.IGNORECASE)
     tokens = [t for t in re.split(r"[\s,/]+", inner.strip()) if t]
     if len(tokens) not in (3, 4):
-        raise ValueError(f"Expected 3 values and an optional opacity: {color}")
+        raise ColorError(
+            [
+                ColorFailure(
+                    None,
+                    "wrong-value-count",
+                    f"{fmt}() needs 3 values and an optional opacity,"
+                    f" got {len(tokens)}",
+                )
+            ]
+        )
 
     slot = normalize_format(fmt)
     allow_none = not ("," in inner and slot in _LEGACY_SYNTAX_FORMATS)
     scales = _FULL_SCALE[slot]
-    values = [_parse_number(t, scale, allow_none) for t, scale in zip(tokens, scales)]
-    alpha = (
-        _clamp(_parse_number(tokens[3], 1, allow_none), 0, 1) if len(tokens) == 4 else 1
-    )
+    keys = _CHANNELS[slot]
+    values = []
+    failures: list[ColorFailure] = []
+
+    for index, (token, scale) in enumerate(zip(tokens, scales)):
+        try:
+            values.append(_parse_number(token, scale, allow_none))
+        except _SlotError as error:
+            key = keys[index][0]
+            failures.append(
+                ColorFailure(
+                    key,
+                    error.reason,
+                    channel_message(slot, key, error.reason, error.token),
+                )
+            )
+
+    alpha = 1.0
+
+    if len(tokens) == 4:
+        try:
+            alpha = _clamp(_parse_number(tokens[3], 1, allow_none), 0, 1)
+        except _SlotError as error:
+            failures.append(
+                ColorFailure(
+                    None,
+                    error.reason,
+                    channel_message(slot, None, error.reason, error.token),
+                )
+            )
+
+    if failures:
+        raise ColorError(failures)
+
     return values, alpha
 
 
@@ -401,20 +512,31 @@ def parse_color(color: str) -> RGBA:
 
     (x, y, z), alpha = _parse_function(color, fmt)
 
-    if fmt in ("rgb", "rgba"):
-        rgb = round(x), round(y), round(z)
-    elif fmt == "hsl":
-        rgb = _hsl_to_rgb(x % 360, y / 100, z / 100)
-    elif fmt == "hwb":
-        rgb = _hwb_to_rgb(x % 360, y / 100, z / 100)
-    elif fmt == "lab":
-        rgb = _lab_to_rgb(x, y, z)
-    elif fmt == "lch":
-        rgb = _lch_to_rgb(x, y, z)
-    elif fmt == "oklab":
-        rgb = _oklab_to_rgb(x, y, z)
-    else:
-        rgb = _oklch_to_rgb(x, y, z)
+    try:
+        if fmt in ("rgb", "rgba"):
+            rgb = round(x), round(y), round(z)
+        elif fmt == "hsl":
+            rgb = _hsl_to_rgb(x % 360, y / 100, z / 100)
+        elif fmt == "hwb":
+            rgb = _hwb_to_rgb(x % 360, y / 100, z / 100)
+        elif fmt == "lab":
+            rgb = _lab_to_rgb(x, y, z)
+        elif fmt == "lch":
+            rgb = _lch_to_rgb(x, y, z)
+        elif fmt == "oklab":
+            rgb = _oklab_to_rgb(x, y, z)
+        else:
+            rgb = _oklch_to_rgb(x, y, z)
+    except (OverflowError, ValueError):
+        raise ColorError(
+            [
+                ColorFailure(
+                    None,
+                    "not-representable",
+                    f'"{color}" can\'t be represented as a color',
+                )
+            ]
+        ) from None
 
     return (*(_clamp(channel) for channel in rgb), alpha)
 

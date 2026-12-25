@@ -104,7 +104,7 @@ def test_named_background_with_hex_foreground_is_rejected(post_colors):
 
     assert response.status_code == 400
     assert (
-        "backgroundColor does not match colorFormat 'hex': red"
+        'backgroundColor: Expected a hex color, got "red"'
         in response.get_json()["error"]
     )
 
@@ -162,7 +162,7 @@ def test_rejected_keyword_as_foreground_returns_400(post_colors, keyword):
 
     assert response.status_code == 400
     assert (
-        f"Invalid foregroundColor format at index 0: {keyword}"
+        f'foregroundColor at index 0: Expected a hex color, got "{keyword}"'
         in (response.get_json()["error"])
     )
 
@@ -172,7 +172,9 @@ def test_rejected_keyword_as_background_returns_400(post_colors, keyword):
     response = post_colors("red", background=keyword)
 
     assert response.status_code == 400
-    assert f"Invalid backgroundColor format: {keyword}" in response.get_json()["error"]
+    assert response.get_json()["error"] == (
+        f'backgroundColor: "{keyword}" is not a CSS color name'
+    )
 
 
 def test_non_color_word_as_foreground_returns_400(post_colors):
@@ -180,7 +182,7 @@ def test_non_color_word_as_foreground_returns_400(post_colors):
 
     assert response.status_code == 400
     assert (
-        "Invalid foregroundColor format at index 0: banana"
+        'foregroundColor at index 0: Expected a hex color, got "banana"'
         in (response.get_json()["error"])
     )
 
@@ -189,4 +191,6 @@ def test_non_color_word_as_background_returns_400(post_colors):
     response = post_colors("red", background="banana")
 
     assert response.status_code == 400
-    assert "Invalid backgroundColor format: banana" in response.get_json()["error"]
+    assert response.get_json()["error"] == (
+        'backgroundColor: "banana" is not a CSS color name'
+    )

@@ -144,7 +144,7 @@ def test_background_mismatch_names_the_field(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "backgroundColor does not match colorFormat 'hex': rgb(255, 0, 0)"
+        'backgroundColor: Expected a hex color, got "rgb(255, 0, 0)"'
     )
 
 
@@ -160,7 +160,7 @@ def test_named_format_rejects_a_hex_value(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "foregroundColor at index 0 does not match colorFormat 'named': #ff0000"
+        'foregroundColor at index 0: Expected a named color, got "#ff0000"'
     )
 
 
@@ -176,7 +176,7 @@ def test_foreground_mismatch_reports_the_lowest_failing_index(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "foregroundColor at index 1 does not match colorFormat 'hex': rgb(255 0 0)"
+        'foregroundColor at index 1: Expected a hex color, got "rgb(255 0 0)"'
     )
 
 
@@ -192,7 +192,7 @@ def test_background_mismatch_wins_over_foreground_mismatch(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "backgroundColor does not match colorFormat 'hex': white"
+        'backgroundColor: Expected a hex color, got "white"'
     )
 
 
@@ -247,7 +247,9 @@ def test_invalid_background_is_reported_before_a_mismatch(client):
     )
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "Invalid backgroundColor format: banana"
+    assert response.get_json()["error"] == (
+        'backgroundColor: Expected a hex color, got "banana"'
+    )
 
 
 def test_every_detectable_format_normalizes_into_the_enum():

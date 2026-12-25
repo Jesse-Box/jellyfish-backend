@@ -160,7 +160,7 @@ def test_angle_units_are_rejected_off_the_hue_slot(client, fmt, color):
     response = post(client, fmt, color)
 
     assert response.status_code == 400
-    assert "Invalid foregroundColor format" in response.get_json()["error"]
+    assert response.get_json()["errors"][0]["reason"] == "angle-not-allowed"
 
 
 @pytest.mark.parametrize(
@@ -177,7 +177,7 @@ def test_percentages_on_a_hue_slot_are_still_rejected(client, color):
     response = post(client, format_of(color), color)
 
     assert response.status_code == 400
-    assert "Invalid foregroundColor format" in response.get_json()["error"]
+    assert response.get_json()["errors"][0]["reason"] == "percentage-not-allowed"
 
 
 @pytest.mark.parametrize(
@@ -232,7 +232,7 @@ def test_none_is_rejected_in_legacy_comma_syntax(client, color):
     response = post(client, format_of(color), color)
 
     assert response.status_code == 400
-    assert "Invalid foregroundColor format" in response.get_json()["error"]
+    assert response.get_json()["errors"][0]["reason"] == "none-not-allowed"
 
 
 @pytest.mark.parametrize(
@@ -288,7 +288,7 @@ def test_errors_echo_an_angle_value_verbatim(client):
     entry = response.get_json()["errors"][0]
     assert entry["value"] == "rgb(255deg 0 0)"
     assert response.get_json()["error"] == (
-        "Invalid foregroundColor format at index 0: rgb(255deg 0 0)"
+        'foregroundColor at index 0: Red can\'t be an angle, got "255deg"'
     )
 
 

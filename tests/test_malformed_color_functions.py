@@ -34,6 +34,41 @@ MALFORMED_ARGUMENTS = {
     "overflowing": "{name}(1e400)",
 }
 
+VALUE_COUNTS = {
+    "empty": 0,
+    "non-numeric": None,
+    "too-few-values": 1,
+    "separators-only": 0,
+    "percent-only": 1,
+    "not-a-number": 1,
+    "infinite": 1,
+    "overflowing": 1,
+}
+
+
+def first_message(name, kind):
+    count = VALUE_COUNTS[kind]
+    if count is None:
+        channel = FIRST_CHANNEL_NAME[name]
+        return f'{channel} must be a number, got "a"'
+    return f"{name}() needs 3 values and an optional opacity, got {count}"
+
+
+def first_reason(kind):
+    return "not-a-number" if VALUE_COUNTS[kind] is None else "wrong-value-count"
+
+
+FIRST_CHANNEL_NAME = {
+    "rgba": "Red",
+    "rgb": "Red",
+    "hsl": "Hue",
+    "hwb": "Hue",
+    "lab": "Lightness",
+    "lch": "Lightness",
+    "oklab": "Lightness",
+    "oklch": "Lightness",
+}
+
 MALFORMED_CASES = [
     (name, kind, template.format(name=name))
     for name in FUNCTION_FORMATS
@@ -83,7 +118,7 @@ def test_malformed_foreground_is_rejected_as_invalid(client, name, kind, value):
 
     assert response.status_code == 400, response.get_json()
     assert response.get_json()["error"] == (
-        f"Invalid foregroundColor format at index 0: {value}"
+        f"foregroundColor at index 0: {first_message(name, kind)}"
     )
     assert response.get_json()["status"] == "error"
 
@@ -93,7 +128,10 @@ def test_malformed_background_is_rejected_as_invalid(client, name, kind, value):
     response = post_background(client, name, value)
 
     assert response.status_code == 400, response.get_json()
-    assert response.get_json()["error"] == f"Invalid backgroundColor format: {value}"
+    assert response.get_json()["error"] == (
+        f"backgroundColor: {first_message(name, kind)}"
+    )
+    assert response.get_json()["errors"][0]["reason"] == first_reason(kind)
     assert response.get_json()["status"] == "error"
 
 
@@ -124,7 +162,7 @@ def test_malformed_entry_in_a_list_reports_its_index(client):
 
     assert response.status_code == 400, response.get_json()
     assert response.get_json()["error"] == (
-        "Invalid foregroundColor format at index 1: rgb()"
+        "foregroundColor at index 1: rgb() needs 3 values and an optional opacity, got 0"
     )
 
 
@@ -139,7 +177,9 @@ def test_malformed_background_is_reported_before_a_malformed_foreground(client):
     )
 
     assert response.status_code == 400, response.get_json()
-    assert response.get_json()["error"] == "Invalid backgroundColor format: rgb()"
+    assert response.get_json()["error"] == (
+        "backgroundColor: rgb() needs 3 values and an optional opacity, got 0"
+    )
 
 
 @pytest.mark.parametrize("name, kind, value", MALFORMED_CASES, ids=MALFORMED_IDS)

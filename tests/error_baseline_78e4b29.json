@@ -156,7 +156,7 @@
       "foregroundColor": "rgb(255 0 0)"
     },
     "status": 400,
-    "error": "Invalid backgroundColor format: banana"
+    "error": "backgroundColor: Expected a hex color, got \"banana\""
   },
   {
     "name": "bg-mismatch",
@@ -168,7 +168,7 @@
       ]
     },
     "status": 400,
-    "error": "backgroundColor does not match colorFormat 'hex': white"
+    "error": "backgroundColor: Expected a hex color, got \"white\""
   },
   {
     "name": "bg-translucent",
@@ -178,7 +178,7 @@
       "foregroundColor": "rgb(255 0 0)"
     },
     "status": 400,
-    "error": "backgroundColor must be fully opaque: rgba(255, 255, 255, 0.5)"
+    "error": "backgroundColor must be fully opaque, got \"rgba(255, 255, 255, 0.5)\""
   },
   {
     "name": "fg-invalid",
@@ -188,7 +188,7 @@
       "foregroundColor": "banana"
     },
     "status": 400,
-    "error": "Invalid foregroundColor format at index 0: banana"
+    "error": "foregroundColor at index 0: Expected a hex color, got \"banana\""
   },
   {
     "name": "fg-mismatch",
@@ -198,7 +198,7 @@
       "foregroundColor": "hsl(0 100% 50%)"
     },
     "status": 400,
-    "error": "foregroundColor at index 0 does not match colorFormat 'hex': hsl(0 100% 50%)"
+    "error": "foregroundColor at index 0: Expected a hex color, got \"hsl(0 100% 50%)\""
   },
   {
     "name": "fg-second-invalid",
@@ -213,7 +213,7 @@
       ]
     },
     "status": 400,
-    "error": "Invalid foregroundColor format at index 1: burgundy"
+    "error": "foregroundColor at index 1: \"burgundy\" is not a CSS color name"
   },
   {
     "name": "bg-and-fg",
@@ -227,6 +227,6 @@
       ]
     },
     "status": 400,
-    "error": "Invalid backgroundColor format: burgundy"
+    "error": "backgroundColor: \"burgundy\" is not a CSS color name"
   }
 ]
