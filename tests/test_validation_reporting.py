@@ -52,7 +52,9 @@ def test_every_invalid_foreground_is_reported_in_one_response(client):
     assert response.status_code == 400
 
     body = response.get_json()
-    assert body["error"] == "Invalid foregroundColor format at index 1: burgundy"
+    assert body["error"] == (
+        'foregroundColor at index 1: "burgundy" is not a CSS color name'
+    )
 
     errors = body["errors"]
     assert [entry["index"] for entry in errors] == [1, 3]
@@ -66,7 +68,7 @@ def test_background_and_foreground_failures_appear_together(client):
     assert response.status_code == 400
 
     body = response.get_json()
-    assert body["error"] == "Invalid backgroundColor format: burgundy"
+    assert body["error"] == ('backgroundColor: "burgundy" is not a CSS color name')
 
     errors = body["errors"]
     assert [entry["field"] for entry in errors] == [
@@ -92,7 +94,7 @@ def test_background_mismatch_is_reported_alongside_foreground_failures(client):
     assert response.status_code == 400
 
     body = response.get_json()
-    assert body["error"] == "backgroundColor does not match colorFormat 'hex': white"
+    assert body["error"] == ('backgroundColor: Expected a hex color, got "white"')
 
     errors = body["errors"]
     assert len(errors) == 2
@@ -154,7 +156,7 @@ def test_message_carries_no_positional_clause_while_error_does(client):
     assert "at index 1" in body["error"]
 
     message = body["errors"][0]["message"]
-    assert message == "Invalid foregroundColor format: burgundy"
+    assert message == '"burgundy" is not a CSS color name'
     assert "index" not in message
 
 
@@ -172,10 +174,10 @@ def test_mismatch_message_carries_no_positional_clause(client):
 
     body = response.get_json()
     assert body["error"] == (
-        "foregroundColor at index 1 does not match colorFormat 'hex': hsl(0 100% 50%)"
+        'foregroundColor at index 1: Expected a hex color, got "hsl(0 100% 50%)"'
     )
     assert body["errors"][0]["message"] == (
-        "foregroundColor does not match colorFormat 'hex': hsl(0 100% 50%)"
+        'Expected a hex color, got "hsl(0 100% 50%)"'
     )
     assert "index" not in body["errors"][0]["message"]
 
@@ -188,7 +190,7 @@ def test_every_errors_entry_has_the_specified_shape(client):
 
     assert response.status_code == 400
 
-    allowed = {"field", "id", "index", "value", "message"}
+    allowed = {"field", "id", "index", "value", "message", "channel", "reason"}
     fields = {"colorFormat", "backgroundColor", "foregroundColor", "body"}
 
     for entry in response.get_json()["errors"]:

@@ -4,11 +4,16 @@ from flask import Request
 
 from .parsers import (
     COLOR_FORMATS,
+    ColorError,
+    ColorFailure,
     detect_format,
-    is_valid_color,
+    format_article,
     normalize_format,
     parse_color,
 )
+
+_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+_HEX_LENGTHS = frozenset({3, 4, 6, 8})
 
 
 class ValidationError(TypedDict):
@@ -17,11 +22,21 @@ class ValidationError(TypedDict):
     index: NotRequired[int]
     value: NotRequired[object]
     id: NotRequired[str]
+    channel: NotRequired[str]
+    reason: NotRequired[str]
 
 
 class Finding(NamedTuple):
     prose: str
     error: ValidationError
+
+
+def _locate(field: str, index: int | None, message: str) -> str:
+    if message.startswith(field):
+        return message
+    if index is None:
+        return f"{field}: {message}"
+    return f"{field} at index {index}: {message}"
 
 
 def _finding(
@@ -30,6 +45,8 @@ def _finding(
     prose: str | None = None,
     index: int | None = None,
     identifier: str | None = None,
+    reason: str | None = None,
+    channel: str | None = None,
 ) -> Finding:
     error: ValidationError = {"field": field, "message": message}
 
@@ -38,6 +55,12 @@ def _finding(
 
     if identifier is not None:
         error["id"] = identifier
+
+    if channel is not None:
+        error["channel"] = channel
+
+    if reason is not None:
+        error["reason"] = reason
 
     return Finding(prose if prose is not None else message, error)
 
@@ -49,10 +72,66 @@ def _finding_with_value(
     prose: str | None = None,
     index: int | None = None,
     identifier: str | None = None,
+    reason: str | None = None,
+    channel: str | None = None,
 ) -> Finding:
-    finding = _finding(field, message, prose, index, identifier)
+    finding = _finding(field, message, prose, index, identifier, reason, channel)
     finding.error["value"] = value
     return finding
+
+
+def _mismatch(value: object, color_format: str) -> ColorFailure:
+    return ColorFailure(
+        None,
+        "format-mismatch",
+        f'Expected {format_article(color_format)} {color_format} color, got "{value}"',
+    )
+
+
+def _diagnose_undetectable(value: str, color_format: str) -> ColorFailure:
+    if color_format == "named":
+        return ColorFailure(
+            None, "unrecognised-color", f'"{value}" is not a CSS color name'
+        )
+
+    if color_format == "hex" and value.startswith("#"):
+        digits = value[1:]
+
+        if any(digit not in _HEX_DIGITS for digit in digits):
+            return ColorFailure(
+                None,
+                "hex-bad-digits",
+                f'Hex colors use digits 0-9 and letters a-f, got "{value}"',
+            )
+
+        if len(digits) not in _HEX_LENGTHS:
+            return ColorFailure(
+                None,
+                "hex-bad-length",
+                f"Hex colors have 3, 4, 6 or 8 digits, got {len(digits)}",
+            )
+
+    return _mismatch(value, color_format)
+
+
+def diagnose_color(value: object, color_format: str) -> list[ColorFailure]:
+    if not isinstance(value, str):
+        return [_mismatch(value, color_format)]
+
+    detected = detect_format(value)
+
+    if detected is None:
+        return [_diagnose_undetectable(value, color_format)]
+
+    try:
+        parse_color(value)
+    except ColorError as error:
+        return error.failures
+
+    if normalize_format(detected) != color_format:
+        return [_mismatch(value, color_format)]
+
+    return []
 
 
 def foreground_items(foreground_color: object) -> list[tuple[object, str | None]]:
@@ -214,31 +293,34 @@ def validate_request(request: Request) -> list[Finding]:
 
 
 def validate_background(background_color: object, color_format: str) -> list[Finding]:
-    if not is_valid_color(background_color):
-        return [
-            _finding_with_value(
-                "backgroundColor",
-                f"Invalid backgroundColor format: {background_color}",
-                background_color,
-            )
-        ]
+    failures = diagnose_color(background_color, color_format)
 
-    if normalize_format(detect_format(background_color)) != color_format:
+    if failures:
         return [
             _finding_with_value(
                 "backgroundColor",
-                f"backgroundColor does not match colorFormat "
-                f"'{color_format}': {background_color}",
+                failure.message,
                 background_color,
+                _locate("backgroundColor", None, failure.message),
+                None,
+                None,
+                failure.reason,
+                failure.channel,
             )
+            for failure in failures
         ]
 
     if isinstance(background_color, str) and parse_color(background_color)[3] < 1:
+        message = f'backgroundColor must be fully opaque, got "{background_color}"'
         return [
             _finding_with_value(
                 "backgroundColor",
-                f"backgroundColor must be fully opaque: {background_color}",
+                message,
                 background_color,
+                _locate("backgroundColor", None, message),
+                None,
+                None,
+                "not-opaque",
             )
         ]
 
@@ -251,30 +333,17 @@ def validate_foreground_list(
     findings: list[Finding] = []
 
     for index, (color, identifier) in enumerate(foreground_list):
-        if not is_valid_color(color):
+        for failure in diagnose_color(color, color_format):
             findings.append(
                 _finding_with_value(
                     "foregroundColor",
-                    f"Invalid foregroundColor format: {color}",
+                    failure.message,
                     color,
-                    f"Invalid foregroundColor format at index {index}: {color}",
+                    _locate("foregroundColor", index, failure.message),
                     index,
                     identifier,
-                )
-            )
-            continue
-
-        if normalize_format(detect_format(color)) != color_format:
-            findings.append(
-                _finding_with_value(
-                    "foregroundColor",
-                    f"foregroundColor does not match colorFormat "
-                    f"'{color_format}': {color}",
-                    color,
-                    f"foregroundColor at index {index} does not match colorFormat "
-                    f"'{color_format}': {color}",
-                    index,
-                    identifier,
+                    failure.reason,
+                    failure.channel,
                 )
             )
 

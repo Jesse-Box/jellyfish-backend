@@ -88,7 +88,7 @@ def test_validation_errors_keep_their_specific_messages(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "Invalid foregroundColor format at index 0: banana"
+        'foregroundColor at index 0: Expected a hex color, got "banana"'
     )
 
 

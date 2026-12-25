@@ -100,7 +100,7 @@ def test_transparent_background_is_rejected(post_colors, background):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        f"backgroundColor must be fully opaque: {background}"
+        f'backgroundColor must be fully opaque, got "{background}"'
     )
 
 
