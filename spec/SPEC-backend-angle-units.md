@@ -1,13 +1,19 @@
 # Spec: backend-angle-units — V1
 
+Covers angle units **and** the `none` keyword: both are valid CSS the API currently refuses.
+
 Module id: `backend-angle-units`
 Status: proposed
 Depends on: nothing. Prerequisite for `frontend-channel-units` in `jellyfish-frontend-web`.
 
 ## Objective
 
-Accept CSS angle units on hue channels, so a client can send a hue the way its user wrote it
-instead of having it normalised on the way in.
+Accept CSS angle units on hue channels, and the `none` keyword everywhere, so a client can send
+a value the way its user wrote it instead of having it normalised or refused.
+
+The governing principle, from the operator: the frontend may choose not to offer a feature, but
+whatever it does send, the API must accept. The backend should never be the reason a valid CSS
+colour cannot be expressed.
 
 Today every angle unit is rejected. Verified against the live API:
 
@@ -69,9 +75,27 @@ No clamping or wrapping. A hue outside 0-360 is accepted and passed through as t
 code already does for bare numbers — `hsl(540 …)` works today and must keep working, so
 `hsl(1.5turn …)` must too.
 
-### What stays rejected
+### The `none` keyword
 
-The `none` keyword, on every channel. Out of scope and unchanged.
+Also accepted, on every channel and on alpha, modern syntax only. MDN states the equivalences
+directly: `none` is 0% on R/G/B, S/L, W/B, L, C, a and b, and 0deg on hue.
+
+```
+rgb(none 0 0)           -> rgb(0 0 0)
+hsl(none 100% 50%)      -> hue 0
+oklch(0.628 none 29.2)  -> chroma 0
+```
+
+**Alpha is the uncertain one.** MDN says only that "the keyword `none` can be used to
+explicitly specify no alpha channel", without giving a numeric equivalence the way it does for
+every other channel. Establish what the CSS specification actually says before implementing it,
+and **report what you found** rather than assuming 0. If it cannot be established confidently,
+leave alpha's `none` unsupported and say so — a wrong guess here silently changes a colour's
+opacity.
+
+`none` is **not** valid in the legacy comma-separated syntax for `rgb()` or `hsl()`. Rejecting
+it there is correct, and worth a test since the parser does not currently distinguish the two
+syntaxes.
 
 ## Tech Stack
 
@@ -110,7 +134,10 @@ Required coverage:
 - An angle unit on a non-hue channel returns 400, per format.
 - A percentage on a hue slot still returns 400 — unchanged.
 - A bare hue number still works, including out-of-range values such as `540`.
-- `none` still returns 400.
+- `none` accepted on every channel of every format, resolving to 0, and to 0 degrees on hue.
+- `none` in legacy comma-separated `rgb()` and `hsl()` still returns 400.
+- Whatever was established about alpha's `none` is covered by a test, or its absence is
+  explained in the report.
 - **No regression**: `tests/baseline_results_b44312e.json` and the error baseline both still
   match.
 
@@ -128,7 +155,7 @@ comment already exists at a site being edited, keep one there describing present
 
 **Ask first**
 - Clamping or wrapping hue into 0-360.
-- Supporting `none`.
+- Supporting `none` on alpha if the specification turns out to be ambiguous.
 - Accepting angle units anywhere other than a hue slot.
 - Any change to the response shape.
 
@@ -147,14 +174,14 @@ comment already exists at a site being edited, keep one there describing present
 4. Units are case-insensitive.
 5. Angle units on non-hue channels return 400.
 6. Percentages on hue slots still return 400.
-7. Bare hue numbers, including out-of-range ones, still work.
-8. Both stored baselines still match.
-9. All four gates pass.
-10. Committed and pushed. No PR opened.
+7. `none` is accepted on every channel, resolving to 0, and rejected in legacy comma syntax.
+8. Bare hue numbers, including out-of-range ones, still work.
+9. Both stored baselines still match.
+10. All four gates pass.
+11. Committed and pushed. No PR opened.
 
 ## Out of Scope (Deferred)
 
-- **The `none` keyword.**
 - **Clamping or wrapping hue.** Out-of-range hues pass through as they do today.
 - **Angle units on non-hue channels.** Not meaningful.
 - **Emitting angle units in responses.** `rgb_to_format` is untouched; output spelling is
