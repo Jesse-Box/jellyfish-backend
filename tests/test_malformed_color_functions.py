@@ -50,7 +50,7 @@ def first_message(name, kind):
     count = VALUE_COUNTS[kind]
     if count is None:
         channel = FIRST_CHANNEL_NAME[name]
-        return f'{channel} must be a number, got "a"'
+        return f"'{channel}' must be a number, got \"a\""
     return f"{name}() needs 3 values and an optional opacity, got {count}"
 
 
@@ -59,14 +59,14 @@ def first_reason(kind):
 
 
 FIRST_CHANNEL_NAME = {
-    "rgba": "Red",
-    "rgb": "Red",
-    "hsl": "Hue",
-    "hwb": "Hue",
-    "lab": "Lightness",
-    "lch": "Lightness",
-    "oklab": "Lightness",
-    "oklch": "Lightness",
+    "rgba": "red",
+    "rgb": "red",
+    "hsl": "hue",
+    "hwb": "hue",
+    "lab": "lightness",
+    "lch": "lightness",
+    "oklab": "lightness",
+    "oklch": "lightness",
 }
 
 MALFORMED_CASES = [

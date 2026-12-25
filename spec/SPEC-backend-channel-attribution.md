@@ -58,7 +58,7 @@ ones: a direct consumer has no channel inputs to mark, so the code is the whole 
 
 ```json
 {
-  "error": "foregroundColor at index 0: Hue can't be a percentage, got \"50%\"",
+  "error": "foregroundColor at index 0: 'hue' can't be a percentage, got \"50%\"",
   "errors": [
     {
       "field": "foregroundColor",
@@ -67,7 +67,7 @@ ones: a direct consumer has no channel inputs to mark, so the code is the whole 
       "value": "oklch(0.7 0.2 50%)",
       "channel": "h",
       "reason": "percentage-not-allowed",
-      "message": "Hue can't be a percentage, got \"50%\""
+      "message": "'hue' can't be a percentage, got \"50%\""
     }
   ],
   "status": "error"
@@ -92,7 +92,7 @@ the new codes.
 
 Checked before deciding: the currently deployed frontend renders `errors[].message` directly
 above the card (`src/Form/index.tsx:137`). So during the window where this has shipped and
-the new frontend has not, users see `Red must be a number, got "Hello"` in place of
+the new frontend has not, users see `'red' must be a number, got "Hello"` in place of
 `Invalid foregroundColor format: rgb(Hello 0 0)` — an improvement delivered with no frontend
 change. The field is the same type in the same place; only its content gets better.
 
@@ -109,16 +109,17 @@ This is the existing envelope shape, not a new one: findings already repeat per 
 ### Reason codes and their messages
 
 Channel-level codes, derived from the actual `raise` sites in `_parse_number` and `_finite`,
-not invented. `{Channel}` is the channel's name from the table in Messages; the offending
-token is quoted back so the caller can see which part of their string is meant.
+not invented. `{Channel}` is the channel's name from the table in Messages, lowercase and
+single-quoted; the offending token is quoted back in double quotes so the caller can see
+which part of their string is meant.
 
 | Code | Raised when | Example | `message` |
 |---|---|---|---|
-| `not-a-number` | `float()` cannot read the token | `rgb(Hello 0 0)` | `Red must be a number, got "Hello"` |
-| `not-finite` | the token reads as infinity or NaN | `rgb(1e400 0 0)` | `Red must be a finite number, got "1e400"` |
-| `percentage-not-allowed` | a percentage lands in a hue slot | `oklch(0.7 0.2 50%)` | `Hue can't be a percentage, got "50%"` |
-| `angle-not-allowed` | an angle lands in a non-hue slot | `oklch(90deg 0.2 30)` | `Lightness can't be an angle, got "90deg"` |
-| `none-not-allowed` | `none` appears in legacy comma syntax | `rgb(none, 0, 0)` | `Red can't be none in comma syntax` |
+| `not-a-number` | `float()` cannot read the token | `rgb(Hello 0 0)` | `'red' must be a number, got "Hello"` |
+| `not-finite` | the token reads as infinity or NaN | `rgb(1e400 0 0)` | `'red' must be a finite number, got "1e400"` |
+| `percentage-not-allowed` | a percentage lands in a hue slot | `oklch(0.7 0.2 50%)` | `'hue' can't be a percentage, got "50%"` |
+| `angle-not-allowed` | an angle lands in a non-hue slot | `oklch(90deg 0.2 30)` | `'lightness' can't be an angle, got "90deg"` |
+| `none-not-allowed` | `none` appears in legacy comma syntax | `rgb(none, 0, 0)` | `'red' can't be none in comma syntax` |
 
 The set is closed across both tables. Adding a code is a contract change and needs a spec.
 
@@ -134,13 +135,23 @@ appears in the message.
 
 | Format | first value | second value | third value |
 |---|---|---|---|
-| `rgb` | `r` Red | `g` Green | `b` Blue |
-| `hsl` | `h` Hue | `s` Saturation | `l` Lightness |
-| `hwb` | `h` Hue | `w` Whiteness | `b` Blackness |
-| `lab` | `l` Lightness | `a` A axis | `b` B axis |
-| `lch` | `l` Lightness | `c` Chroma | `h` Hue |
-| `oklab` | `l` Lightness | `a` A axis | `b` B axis |
-| `oklch` | `l` Lightness | `c` Chroma | `h` Hue |
+| `rgb` | `r` red | `g` green | `b` blue |
+| `hsl` | `h` hue | `s` saturation | `l` lightness |
+| `hwb` | `h` hue | `w` whiteness | `b` blackness |
+| `lab` | `l` lightness | `a` a axis | `b` b axis |
+| `lch` | `l` lightness | `c` chroma | `h` hue |
+| `oklab` | `l` lightness | `a` a axis | `b` b axis |
+| `oklch` | `l` lightness | `c` chroma | `h` hue |
+
+Channel names are lowercase and wrapped in single quotes in the message. Capitalising
+produced `A axis`, which fought the `lab`/`oklab` notation the field itself uses — a
+lowercase `a:` addon and an accessible name reading `a axis` — leaving the message the odd
+one of the three. Quoting retires the sentence-case question outright instead of
+special-casing two channels, and keeps a channel name visually distinct from the caller's
+echoed token: **single quotes name a channel, double quotes echo input.** This applies to
+channel-level messages only; the colour-level sentences below are unquoted prose.
+
+A failing alpha token has no channel, but its message needs a noun, so it reads `'opacity'`.
 
 Keys are unique within a format, and the same key means different things across formats —
 `l` is Lightness in `lch` but the third value of `hsl`, and `b` is Blue in `rgb` but B axis
@@ -164,8 +175,8 @@ this field — in a spec, in a review, and in whatever client is written next.
 The top-level `error` locates the colour and then states the fault:
 
 ```
-foregroundColor at index 0: Red must be a number, got "Hello"
-backgroundColor: Hue can't be a percentage, got "50%"
+foregroundColor at index 0: 'red' must be a number, got "Hello"
+backgroundColor: 'hue' can't be a percentage, got "50%"
 ```
 
 Messages are sentences about the input, never about the implementation. `could not convert
@@ -345,7 +356,7 @@ must be fixed rather than re-baselined.
 - [ ] Every rejection holds for a caller using `curl` alone, with no client-side validation
       anywhere in the path.
 - [ ] `rgb(Hello 0 0)` returns `channel: "r"`, `reason: "not-a-number"` and the message
-      `Red must be a number, got "Hello"`.
+      `'red' must be a number, got "Hello"`.
 - [ ] `#gggggg`, `#12345` and `burgundy` return three different reasons and three different
       messages, where today they return one of each.
 - [ ] `#ff00` still returns 200.

@@ -115,27 +115,27 @@ _FULL_SCALE = {
 
 
 _CHANNELS: dict[str, tuple[tuple[str, str], ...]] = {
-    "rgb": (("r", "Red"), ("g", "Green"), ("b", "Blue")),
-    "hsl": (("h", "Hue"), ("s", "Saturation"), ("l", "Lightness")),
-    "hwb": (("h", "Hue"), ("w", "Whiteness"), ("b", "Blackness")),
-    "lab": (("l", "Lightness"), ("a", "A axis"), ("b", "B axis")),
-    "lch": (("l", "Lightness"), ("c", "Chroma"), ("h", "Hue")),
-    "oklab": (("l", "Lightness"), ("a", "A axis"), ("b", "B axis")),
-    "oklch": (("l", "Lightness"), ("c", "Chroma"), ("h", "Hue")),
+    "rgb": (("r", "red"), ("g", "green"), ("b", "blue")),
+    "hsl": (("h", "hue"), ("s", "saturation"), ("l", "lightness")),
+    "hwb": (("h", "hue"), ("w", "whiteness"), ("b", "blackness")),
+    "lab": (("l", "lightness"), ("a", "a axis"), ("b", "b axis")),
+    "lch": (("l", "lightness"), ("c", "chroma"), ("h", "hue")),
+    "oklab": (("l", "lightness"), ("a", "a axis"), ("b", "b axis")),
+    "oklch": (("l", "lightness"), ("c", "chroma"), ("h", "hue")),
 }
 
 _CHANNEL_NAMES: dict[tuple[str, str], str] = {
     (fmt, key): name for fmt, slots in _CHANNELS.items() for key, name in slots
 }
 
-_ALPHA_NAME = "Opacity"
+_ALPHA_NAME = "opacity"
 
 _CHANNEL_MESSAGES: dict[str, str] = {
-    "not-a-number": '{name} must be a number, got "{token}"',
-    "not-finite": '{name} must be a finite number, got "{token}"',
-    "percentage-not-allowed": '{name} can\'t be a percentage, got "{token}"',
-    "angle-not-allowed": '{name} can\'t be an angle, got "{token}"',
-    "none-not-allowed": "{name} can't be none in comma syntax",
+    "not-a-number": "'{name}' must be a number, got \"{token}\"",
+    "not-finite": "'{name}' must be a finite number, got \"{token}\"",
+    "percentage-not-allowed": "'{name}' can't be a percentage, got \"{token}\"",
+    "angle-not-allowed": "'{name}' can't be an angle, got \"{token}\"",
+    "none-not-allowed": "'{name}' can't be none in comma syntax",
 }
 
 _FORMAT_ARTICLES: dict[str, str] = {

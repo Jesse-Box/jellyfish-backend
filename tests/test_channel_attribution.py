@@ -31,13 +31,13 @@ CHANNEL_KEYS = {
 }
 
 CHANNEL_NAMES = {
-    "rgb": ("Red", "Green", "Blue"),
-    "hsl": ("Hue", "Saturation", "Lightness"),
-    "hwb": ("Hue", "Whiteness", "Blackness"),
-    "lab": ("Lightness", "A axis", "B axis"),
-    "lch": ("Lightness", "Chroma", "Hue"),
-    "oklab": ("Lightness", "A axis", "B axis"),
-    "oklch": ("Lightness", "Chroma", "Hue"),
+    "rgb": ("red", "green", "blue"),
+    "hsl": ("hue", "saturation", "lightness"),
+    "hwb": ("hue", "whiteness", "blackness"),
+    "lab": ("lightness", "a axis", "b axis"),
+    "lch": ("lightness", "chroma", "hue"),
+    "oklab": ("lightness", "a axis", "b axis"),
+    "oklch": ("lightness", "chroma", "hue"),
 }
 
 FUNCTION_FORMATS = sorted(CHANNEL_KEYS)
@@ -109,7 +109,9 @@ def test_not_a_number_names_its_channel(client, fmt, slot, value):
 
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "not-a-number"
-    assert entry["message"] == f'{CHANNEL_NAMES[fmt][slot]} must be a number, got "zz"'
+    assert entry["message"] == (
+        f"'{CHANNEL_NAMES[fmt][slot]}' must be a number, got \"zz\""
+    )
 
 
 @pytest.mark.parametrize(
@@ -121,7 +123,7 @@ def test_not_finite_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "not-finite"
     assert entry["message"] == (
-        f'{CHANNEL_NAMES[fmt][slot]} must be a finite number, got "1e400"'
+        f"'{CHANNEL_NAMES[fmt][slot]}' must be a finite number, got \"1e400\""
     )
 
 
@@ -134,7 +136,7 @@ def test_percentage_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "percentage-not-allowed"
     assert entry["message"] == (
-        f'{CHANNEL_NAMES[fmt][slot]} can\'t be a percentage, got "50%"'
+        f"'{CHANNEL_NAMES[fmt][slot]}' can't be a percentage, got \"50%\""
     )
 
 
@@ -147,7 +149,7 @@ def test_angle_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "angle-not-allowed"
     assert entry["message"] == (
-        f'{CHANNEL_NAMES[fmt][slot]} can\'t be an angle, got "90deg"'
+        f"'{CHANNEL_NAMES[fmt][slot]}' can't be an angle, got \"90deg\""
     )
 
 
@@ -169,7 +171,8 @@ def test_none_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "none-not-allowed"
     assert (
-        entry["message"] == f"{CHANNEL_NAMES[fmt][slot]} can't be none in comma syntax"
+        entry["message"]
+        == f"'{CHANNEL_NAMES[fmt][slot]}' can't be none in comma syntax"
     )
 
 
@@ -186,9 +189,9 @@ def test_every_failing_slot_is_reported_not_just_the_first(client):
         "percentage-not-allowed",
     ]
     assert [entry["message"] for entry in errors] == [
-        'Lightness must be a number, got "zz"',
-        'Chroma must be a number, got "qq"',
-        'Hue can\'t be a percentage, got "50%"',
+        "'lightness' must be a number, got \"zz\"",
+        "'chroma' must be a number, got \"qq\"",
+        "'hue' can't be a percentage, got \"50%\"",
     ]
     assert {entry["index"] for entry in errors} == {0}
     assert {entry["value"] for entry in errors} == {"oklch(zz qq 50%)"}
@@ -222,12 +225,12 @@ def test_lch_never_emits_a_saturation_key(client):
 @pytest.mark.parametrize(
     "fmt, slot, key, name",
     [
-        ("lch", 0, "l", "Lightness"),
-        ("hsl", 2, "l", "Lightness"),
-        ("rgb", 2, "b", "Blue"),
-        ("lab", 2, "b", "B axis"),
-        ("hwb", 2, "b", "Blackness"),
-        ("oklab", 2, "b", "B axis"),
+        ("lch", 0, "l", "lightness"),
+        ("hsl", 2, "l", "lightness"),
+        ("rgb", 2, "b", "blue"),
+        ("lab", 2, "b", "b axis"),
+        ("hwb", 2, "b", "blackness"),
+        ("oklab", 2, "b", "b axis"),
     ],
     ids=["lch-l", "hsl-l", "rgb-b", "lab-b", "hwb-b", "oklab-b"],
 )
@@ -235,7 +238,7 @@ def test_colliding_keys_are_named_per_format(client, fmt, slot, key, name):
     entry = only_error(post(client, fmt, colour(fmt, slot, "zz")))
 
     assert entry["channel"] == key
-    assert entry["message"] == f'{name} must be a number, got "zz"'
+    assert entry["message"] == f"'{name}' must be a number, got \"zz\""
 
 
 @pytest.mark.parametrize(
@@ -383,7 +386,7 @@ def test_a_failing_alpha_token_carries_no_channel(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "not-a-number"
-    assert entry["message"] == 'Opacity must be a number, got "zz"'
+    assert entry["message"] == "'opacity' must be a number, got \"zz\""
 
 
 def test_hex_with_four_digits_still_succeeds(client):
@@ -407,13 +410,13 @@ def test_prose_locates_the_colour_then_states_the_fault(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'foregroundColor at index 0: Red must be a number, got "Hello"'
+        "foregroundColor at index 0: 'red' must be a number, got \"Hello\""
     )
 
     entry = only_error(response)
     assert entry["channel"] == "r"
     assert entry["reason"] == "not-a-number"
-    assert entry["message"] == 'Red must be a number, got "Hello"'
+    assert entry["message"] == "'red' must be a number, got \"Hello\""
 
 
 def test_background_prose_names_the_field(client):
@@ -428,7 +431,7 @@ def test_background_prose_names_the_field(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'backgroundColor: Hue can\'t be a percentage, got "50%"'
+        "backgroundColor: 'hue' can't be a percentage, got \"50%\""
     )
 
 

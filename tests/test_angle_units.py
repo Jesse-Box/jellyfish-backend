@@ -288,7 +288,7 @@ def test_errors_echo_an_angle_value_verbatim(client):
     entry = response.get_json()["errors"][0]
     assert entry["value"] == "rgb(255deg 0 0)"
     assert response.get_json()["error"] == (
-        'foregroundColor at index 0: Red can\'t be an angle, got "255deg"'
+        "foregroundColor at index 0: 'red' can't be an angle, got \"255deg\""
     )
 
 
