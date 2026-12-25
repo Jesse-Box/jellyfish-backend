@@ -93,6 +93,28 @@ and **report what you found** rather than assuming 0. If it cannot be establishe
 leave alpha's `none` unsupported and say so — a wrong guess here silently changes a colour's
 opacity.
 
+**Absence and `none` are different inputs and must stay different.** Omitting alpha is not the
+same as writing `/ none`, and neither may be normalised into the other.
+
+This is not cosmetic. Per CSS an omitted alpha defaults to fully opaque; `none` resolves to
+whatever the specification says, possibly 0. If an implementation represents both with one
+internal sentinel, a colour sent without alpha could come back transparent — the opacity
+inverted, silently.
+
+Verified as correct today and required to stay so:
+
+```
+sent  rgb(255 0 0)       -> original "rgb(255 0 0)"        alpha absent, not added
+sent  rgb(255 0 0 / 1)   -> original "rgb(255 0 0 / 1)"    preserved as written
+```
+
+`original` and each `errors[].value` echo the submitted string verbatim. Nothing in this module
+may add, remove or rewrite an alpha component in either. The `rgba` field is the computed
+answer rather than an echo, and continues to carry the alpha the search produced.
+
+A test must send the same colour twice — once with no alpha, once with `/ none` — and assert
+the two are distinguishable in both `original` and the result.
+
 `none` is **not** valid in the legacy comma-separated syntax for `rgb()` or `hsl()`. Rejecting
 it there is correct, and worth a test since the parser does not currently distinguish the two
 syntaxes.
@@ -163,6 +185,8 @@ comment already exists at a site being edited, keep one there describing present
 - Push `main`, or force-push a branch with an open PR.
 - Open, merge, or close a pull request.
 - Reject a bare hue number, or any input that works today.
+- Normalise an omitted alpha into `none`, or `none` into an omitted alpha.
+- Represent "no alpha supplied" and "alpha is none" with the same internal value.
 - Use `Any`, `type: ignore`, or weaken a test to reach green.
 - `git add -A` from the repo root.
 
@@ -175,10 +199,12 @@ comment already exists at a site being edited, keep one there describing present
 5. Angle units on non-hue channels return 400.
 6. Percentages on hue slots still return 400.
 7. `none` is accepted on every channel, resolving to 0, and rejected in legacy comma syntax.
-8. Bare hue numbers, including out-of-range ones, still work.
-9. Both stored baselines still match.
-10. All four gates pass.
-11. Committed and pushed. No PR opened.
+8. An omitted alpha and an explicit `none` remain distinguishable in `original` and in the
+   result, proven by a test sending both.
+9. Bare hue numbers, including out-of-range ones, still work.
+10. Both stored baselines still match.
+11. All four gates pass.
+12. Committed and pushed. No PR opened.
 
 ## Out of Scope (Deferred)
 
