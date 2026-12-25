@@ -110,7 +110,7 @@ def test_not_a_number_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "not-a-number"
     assert entry["message"] == (
-        f"'{CHANNEL_NAMES[fmt][slot]}' must be a number, got \"zz\""
+        f"'{CHANNEL_NAMES[fmt][slot]}' must be a number, but string \"zz\" was sent."
     )
 
 
@@ -123,7 +123,7 @@ def test_not_finite_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "not-finite"
     assert entry["message"] == (
-        f"'{CHANNEL_NAMES[fmt][slot]}' must be a finite number, got \"1e400\""
+        f"'{CHANNEL_NAMES[fmt][slot]}' must be a finite number, but \"1e400\" was sent."
     )
 
 
@@ -136,7 +136,7 @@ def test_percentage_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "percentage-not-allowed"
     assert entry["message"] == (
-        f"'{CHANNEL_NAMES[fmt][slot]}' can't be a percentage, got \"50%\""
+        f"'{CHANNEL_NAMES[fmt][slot]}' can't be a percentage, but \"50%\" was sent."
     )
 
 
@@ -149,7 +149,7 @@ def test_angle_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["channel"] == CHANNEL_KEYS[fmt][slot]
     assert entry["reason"] == "angle-not-allowed"
     assert entry["message"] == (
-        f"'{CHANNEL_NAMES[fmt][slot]}' can't be an angle, got \"90deg\""
+        f"'{CHANNEL_NAMES[fmt][slot]}' can't be an angle, but \"90deg\" was sent."
     )
 
 
@@ -172,7 +172,7 @@ def test_none_not_allowed_names_its_channel(client, fmt, slot, value):
     assert entry["reason"] == "none-not-allowed"
     assert (
         entry["message"]
-        == f"'{CHANNEL_NAMES[fmt][slot]}' can't be none in comma syntax"
+        == f"'{CHANNEL_NAMES[fmt][slot]}' can't be none in comma syntax."
     )
 
 
@@ -189,9 +189,9 @@ def test_every_failing_slot_is_reported_not_just_the_first(client):
         "percentage-not-allowed",
     ]
     assert [entry["message"] for entry in errors] == [
-        "'lightness' must be a number, got \"zz\"",
-        "'chroma' must be a number, got \"qq\"",
-        "'hue' can't be a percentage, got \"50%\"",
+        "'lightness' must be a number, but string \"zz\" was sent.",
+        "'chroma' must be a number, but string \"qq\" was sent.",
+        "'hue' can't be a percentage, but \"50%\" was sent.",
     ]
     assert {entry["index"] for entry in errors} == {0}
     assert {entry["value"] for entry in errors} == {"oklch(zz qq 50%)"}
@@ -238,7 +238,7 @@ def test_colliding_keys_are_named_per_format(client, fmt, slot, key, name):
     entry = only_error(post(client, fmt, colour(fmt, slot, "zz")))
 
     assert entry["channel"] == key
-    assert entry["message"] == f"'{name}' must be a number, got \"zz\""
+    assert entry["message"] == f"'{name}' must be a number, but string \"zz\" was sent."
 
 
 @pytest.mark.parametrize(
@@ -262,7 +262,7 @@ def test_short_and_long_value_lists_are_rejected_without_a_channel(
     assert "channel" not in entry
     assert entry["reason"] == "wrong-value-count"
     assert entry["message"] == (
-        f"oklch() needs 3 values and an optional opacity, got {count}"
+        f"oklch() needs 3 values and an optional opacity, got {count}."
     )
 
 
@@ -274,7 +274,7 @@ def test_format_mismatch_carries_no_channel(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "format-mismatch"
-    assert entry["message"] == 'Expected an hsl color, got "rgb(255 0 0)"'
+    assert entry["message"] == 'Expected an hsl color, got "rgb(255 0 0)".'
 
 
 def test_unrecognised_color_name_carries_no_channel(client):
@@ -285,7 +285,7 @@ def test_unrecognised_color_name_carries_no_channel(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "unrecognised-color"
-    assert entry["message"] == '"burgundy" is not a CSS color name'
+    assert entry["message"] == '"burgundy" is not a CSS color name.'
 
 
 def test_hex_bad_digits_carries_no_channel(client):
@@ -297,7 +297,7 @@ def test_hex_bad_digits_carries_no_channel(client):
     assert "channel" not in entry
     assert entry["reason"] == "hex-bad-digits"
     assert entry["message"] == (
-        'Hex colors use digits 0-9 and letters a-f, got "#gggggg"'
+        'Hex colors use digits 0-9 and letters a-f, got "#gggggg".'
     )
 
 
@@ -309,7 +309,7 @@ def test_hex_bad_length_carries_no_channel(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "hex-bad-length"
-    assert entry["message"] == "Hex colors have 3, 4, 6 or 8 digits, got 5"
+    assert entry["message"] == "Hex colors have 3, 4, 6 or 8 digits, got 5."
 
 
 def test_hex_without_a_hash_is_a_format_mismatch(client):
@@ -320,7 +320,7 @@ def test_hex_without_a_hash_is_a_format_mismatch(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "format-mismatch"
-    assert entry["message"] == 'Expected a hex color, got "ffffff"'
+    assert entry["message"] == 'Expected a hex color, got "ffffff".'
 
 
 def test_non_opaque_background_carries_no_channel(client):
@@ -339,7 +339,9 @@ def test_non_opaque_background_carries_no_channel(client):
     assert entry["field"] == "backgroundColor"
     assert "channel" not in entry
     assert entry["reason"] == "not-opaque"
-    assert entry["message"] == ('backgroundColor must be fully opaque, got "#3b82f680"')
+    assert entry["message"] == (
+        'backgroundColor must be fully opaque, got "#3b82f680".'
+    )
 
 
 def test_unrepresentable_conversion_carries_no_channel(client):
@@ -351,7 +353,7 @@ def test_unrepresentable_conversion_carries_no_channel(client):
     assert "channel" not in entry
     assert entry["reason"] == "not-representable"
     assert entry["message"] == (
-        '"lab(1e308 1e308 1e308)" can\'t be represented as a color'
+        '"lab(1e308 1e308 1e308)" can\'t be represented as a color.'
     )
 
 
@@ -386,7 +388,7 @@ def test_a_failing_alpha_token_carries_no_channel(client):
     entry = only_error(response)
     assert "channel" not in entry
     assert entry["reason"] == "not-a-number"
-    assert entry["message"] == "'opacity' must be a number, got \"zz\""
+    assert entry["message"] == "'opacity' must be a number, but string \"zz\" was sent."
 
 
 def test_hex_with_four_digits_still_succeeds(client):
@@ -410,13 +412,13 @@ def test_prose_locates_the_colour_then_states_the_fault(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "foregroundColor at index 0: 'red' must be a number, got \"Hello\""
+        "foregroundColor at index 0: 'red' must be a number, but string \"Hello\" was sent."
     )
 
     entry = only_error(response)
     assert entry["channel"] == "r"
     assert entry["reason"] == "not-a-number"
-    assert entry["message"] == "'red' must be a number, got \"Hello\""
+    assert entry["message"] == "'red' must be a number, but string \"Hello\" was sent."
 
 
 def test_background_prose_names_the_field(client):
@@ -431,7 +433,7 @@ def test_background_prose_names_the_field(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        "backgroundColor: 'hue' can't be a percentage, got \"50%\""
+        "backgroundColor: 'hue' can't be a percentage, but \"50%\" was sent."
     )
 
 

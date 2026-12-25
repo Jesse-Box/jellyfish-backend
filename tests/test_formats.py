@@ -173,5 +173,5 @@ def test_invalid_foreground_is_rejected_without_server_error(post_colors):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'foregroundColor at index 0: Expected a hex color, got "not-a-color"'
+        'foregroundColor at index 0: Expected a hex color, got "not-a-color".'
     )

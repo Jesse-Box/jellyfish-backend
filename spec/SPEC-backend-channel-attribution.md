@@ -58,7 +58,7 @@ ones: a direct consumer has no channel inputs to mark, so the code is the whole 
 
 ```json
 {
-  "error": "foregroundColor at index 0: 'hue' can't be a percentage, got \"50%\"",
+  "error": "foregroundColor at index 0: 'hue' can't be a percentage, but \"50%\" was sent.",
   "errors": [
     {
       "field": "foregroundColor",
@@ -67,7 +67,7 @@ ones: a direct consumer has no channel inputs to mark, so the code is the whole 
       "value": "oklch(0.7 0.2 50%)",
       "channel": "h",
       "reason": "percentage-not-allowed",
-      "message": "'hue' can't be a percentage, got \"50%\""
+      "message": "'hue' can't be a percentage, but \"50%\" was sent."
     }
   ],
   "status": "error"
@@ -92,7 +92,7 @@ the new codes.
 
 Checked before deciding: the currently deployed frontend renders `errors[].message` directly
 above the card (`src/Form/index.tsx:137`). So during the window where this has shipped and
-the new frontend has not, users see `'red' must be a number, got "Hello"` in place of
+the new frontend has not, users see `'red' must be a number, but string "Hello" was sent.` in place of
 `Invalid foregroundColor format: rgb(Hello 0 0)` — an improvement delivered with no frontend
 change. The field is the same type in the same place; only its content gets better.
 
@@ -115,11 +115,16 @@ which part of their string is meant.
 
 | Code | Raised when | Example | `message` |
 |---|---|---|---|
-| `not-a-number` | `float()` cannot read the token | `rgb(Hello 0 0)` | `'red' must be a number, got "Hello"` |
-| `not-finite` | the token reads as infinity or NaN | `rgb(1e400 0 0)` | `'red' must be a finite number, got "1e400"` |
-| `percentage-not-allowed` | a percentage lands in a hue slot | `oklch(0.7 0.2 50%)` | `'hue' can't be a percentage, got "50%"` |
-| `angle-not-allowed` | an angle lands in a non-hue slot | `oklch(90deg 0.2 30)` | `'lightness' can't be an angle, got "90deg"` |
-| `none-not-allowed` | `none` appears in legacy comma syntax | `rgb(none, 0, 0)` | `'red' can't be none in comma syntax` |
+| `not-a-number` | `float()` cannot read the token | `rgb(Hello 0 0)` | `'red' must be a number, but string "Hello" was sent.` |
+| `not-finite` | the token reads as infinity or NaN | `rgb(1e400 0 0)` | `'red' must be a finite number, but "1e400" was sent.` |
+| `percentage-not-allowed` | a percentage lands in a hue slot | `oklch(0.7 0.2 50%)` | `'hue' can't be a percentage, but "50%" was sent.` |
+| `angle-not-allowed` | an angle lands in a non-hue slot | `oklch(90deg 0.2 30)` | `'lightness' can't be an angle, but "90deg" was sent.` |
+| `none-not-allowed` | `none` appears in legacy comma syntax | `rgb(none, 0, 0)` | `'red' can't be none in comma syntax.` |
+
+Every channel message ends `but <what was sent> was sent.`, and names the type only where the
+type is the fault, so `not-finite` does not say `string` — `1e400` is a number, just not a
+finite one. One grammar across the set matters because a single colour can return three
+findings at once. See `SPEC-backend-message-precision.md`.
 
 The set is closed across both tables. Adding a code is a contract change and needs a spec.
 
@@ -175,8 +180,8 @@ this field — in a spec, in a review, and in whatever client is written next.
 The top-level `error` locates the colour and then states the fault:
 
 ```
-foregroundColor at index 0: 'red' must be a number, got "Hello"
-backgroundColor: 'hue' can't be a percentage, got "50%"
+foregroundColor at index 0: 'red' must be a number, but string "Hello" was sent.
+backgroundColor: 'hue' can't be a percentage, but "50%" was sent.
 ```
 
 Messages are sentences about the input, never about the implementation. `could not convert
@@ -193,13 +198,13 @@ A finding **omits** `channel` whenever no single slot is responsible. It still c
 
 | Failure | `reason` | `message` |
 |---|---|---|
-| Wrong number of values — `oklch(0.7 0.2)` | `wrong-value-count` | `oklch() needs 3 values and an optional opacity, got 2` |
-| Format mismatch — `rgb(255 0 0)` posted as `hsl` | `format-mismatch` | `Expected an hsl color, got "rgb(255 0 0)"` |
-| Not a colour name — `burgundy` | `unrecognised-color` | `"burgundy" is not a CSS color name` |
-| Hex with bad characters — `#gggggg` | `hex-bad-digits` | `Hex colors use digits 0-9 and letters a-f, got "#gggggg"` |
-| Hex with a bad length — `#12345` | `hex-bad-length` | `Hex colors have 3, 4, 6 or 8 digits, got 5` |
-| Background not opaque | `not-opaque` | `backgroundColor must be fully opaque, got "#3b82f680"` |
-| Conversion overflows — `lab(1e308 1e308 1e308)` | `not-representable` | `"lab(1e308 1e308 1e308)" can't be represented as a color` |
+| Wrong number of values — `oklch(0.7 0.2)` | `wrong-value-count` | `oklch() needs 3 values and an optional opacity, got 2.` |
+| Format mismatch — `rgb(255 0 0)` posted as `hsl` | `format-mismatch` | `Expected an hsl color, got "rgb(255 0 0)".` |
+| Not a colour name — `burgundy` | `unrecognised-color` | `"burgundy" is not a CSS color name.` |
+| Hex with bad characters — `#gggggg` | `hex-bad-digits` | `Hex colors use digits 0-9 and letters a-f, got "#gggggg".` |
+| Hex with a bad length — `#12345` | `hex-bad-length` | `Hex colors have 3, 4, 6 or 8 digits, got 5.` |
+| Background not opaque | `not-opaque` | `backgroundColor must be fully opaque, got "#3b82f680".` |
+| Conversion overflows — `lab(1e308 1e308 1e308)` | `not-representable` | `"lab(1e308 1e308 1e308)" can't be represented as a color.` |
 
 Today **all seven return the identical** `Invalid foregroundColor format: <string>`, verified
 by execution — `#gggggg`, `#12345` and `burgundy` are three unrelated mistakes wearing one
@@ -356,7 +361,7 @@ must be fixed rather than re-baselined.
 - [ ] Every rejection holds for a caller using `curl` alone, with no client-side validation
       anywhere in the path.
 - [ ] `rgb(Hello 0 0)` returns `channel: "r"`, `reason: "not-a-number"` and the message
-      `'red' must be a number, got "Hello"`.
+      `'red' must be a number, but string "Hello" was sent.`.
 - [ ] `#gggggg`, `#12345` and `burgundy` return three different reasons and three different
       messages, where today they return one of each.
 - [ ] `#ff00` still returns 200.

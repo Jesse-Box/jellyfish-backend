@@ -50,7 +50,7 @@ def test_missing_color_format_is_rejected(client):
     )
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "colorFormat is required"
+    assert response.get_json()["error"] == "colorFormat is required."
     assert response.get_json()["status"] == "error"
 
 
@@ -82,7 +82,7 @@ def test_unknown_format_message_names_every_member(client):
 
     error = response.get_json()["error"]
     assert error == (
-        "Invalid colorFormat: cmyk. Expected one of: " + ", ".join(COLOR_FORMATS)
+        "Invalid colorFormat: cmyk. Expected one of: " + ", ".join(COLOR_FORMATS) + "."
     )
     for member in COLOR_FORMATS:
         assert member in error
@@ -144,7 +144,7 @@ def test_background_mismatch_names_the_field(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'backgroundColor: Expected a hex color, got "rgb(255, 0, 0)"'
+        'backgroundColor: Expected a hex color, got "rgb(255, 0, 0)".'
     )
 
 
@@ -160,7 +160,7 @@ def test_named_format_rejects_a_hex_value(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'foregroundColor at index 0: Expected a named color, got "#ff0000"'
+        'foregroundColor at index 0: Expected a named color, got "#ff0000".'
     )
 
 
@@ -176,7 +176,7 @@ def test_foreground_mismatch_reports_the_lowest_failing_index(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'foregroundColor at index 1: Expected a hex color, got "rgb(255 0 0)"'
+        'foregroundColor at index 1: Expected a hex color, got "rgb(255 0 0)".'
     )
 
 
@@ -192,7 +192,7 @@ def test_background_mismatch_wins_over_foreground_mismatch(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'backgroundColor: Expected a hex color, got "white"'
+        'backgroundColor: Expected a hex color, got "white".'
     )
 
 
@@ -214,12 +214,12 @@ def test_missing_color_format_is_reported_after_missing_colors(client):
     response = post(client, {"foregroundColor": "#ff0000", "colorFormat": "hex"})
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "backgroundColor is required"
+    assert response.get_json()["error"] == "backgroundColor is required."
 
     response = post(client, {"backgroundColor": "#ffffff", "colorFormat": "hex"})
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "foregroundColor is required"
+    assert response.get_json()["error"] == "foregroundColor is required."
 
 
 def test_membership_is_checked_before_the_colour_values(client):
@@ -248,7 +248,7 @@ def test_invalid_background_is_reported_before_a_mismatch(client):
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (
-        'backgroundColor: Expected a hex color, got "banana"'
+        'backgroundColor: Expected a hex color, got "banana".'
     )
 
 
