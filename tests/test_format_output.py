@@ -32,9 +32,7 @@ ALPHA_QUANTISATION_BOUND = 1 / 255 / 2
 
 def solved(post_colors, color_format):
     background, foreground = SOLVER_CASES[color_format]
-    response = post_colors(
-        foreground, background=background, color_format=color_format
-    )
+    response = post_colors(foreground, background=background, color_format=color_format)
 
     assert response.status_code == 200, response.get_json()
 
@@ -180,9 +178,7 @@ def test_no_computed_result_uses_legacy_comma_syntax(post_colors, color_format):
 def test_already_translucent_input_is_echoed_verbatim(post_colors):
     submitted = "rgba(255, 0, 0, 0.5)"
 
-    response = post_colors(
-        submitted, background="rgb(0 0 0)", color_format="rgb"
-    )
+    response = post_colors(submitted, background="rgb(0 0 0)", color_format="rgb")
 
     assert response.status_code == 200, response.get_json()
 
