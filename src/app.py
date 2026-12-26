@@ -71,7 +71,7 @@ def process_colors() -> Response | tuple[Response, int]:
         "results": [
             {
                 "original": "#ff0000",
-                "rgba": "#ff0000",
+                "translucent": "#ff0000",
                 "rgbaValues": {"r": 255, "g": 0, "b": 0, "a": 1},
                 "id": "a1"
             }

@@ -54,8 +54,8 @@ def test_supported_format_returns_well_formed_result(
     assert not isinstance(values["a"], bool)
     assert 0 < values["a"] <= 1
 
-    assert isinstance(result["rgba"], str)
-    assert result["rgba"]
+    assert isinstance(result["translucent"], str)
+    assert result["translucent"]
 
 
 def test_hex_six_digit_request_succeeds_and_echoes_its_input(post_colors):
@@ -80,7 +80,7 @@ def test_hex_branch_output_notation(post_colors, color, expected_rgba):
     response = post_colors(color)
 
     assert response.status_code == 200, response.get_json()
-    assert response.get_json()["results"][0]["rgba"] == expected_rgba
+    assert response.get_json()["results"][0]["translucent"] == expected_rgba
 
 
 PINNED_COLORS = ["#ff0000", "#0000ff", "#808080", "#336699"]

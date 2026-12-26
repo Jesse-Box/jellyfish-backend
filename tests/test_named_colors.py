@@ -85,8 +85,8 @@ def test_named_foreground_returns_well_formed_result(post_colors, name):
         assert 0 <= values[channel] <= 255
     assert 0 < values["a"] <= 1
 
-    assert isinstance(result["rgba"], str)
-    assert result["rgba"]
+    assert isinstance(result["translucent"], str)
+    assert result["translucent"]
 
 
 def test_named_background_with_named_foreground(post_colors):
@@ -140,7 +140,7 @@ def test_full_opacity_named_color_echoes_the_name(post_colors):
 
     result = response.get_json()["results"][0]
     assert result["rgbaValues"]["a"] == 1
-    assert result["rgba"] == "red"
+    assert result["translucent"] == "red"
 
 
 def test_translucent_named_color_falls_back_to_modern_rgb(post_colors):
@@ -151,7 +151,7 @@ def test_translucent_named_color_falls_back_to_modern_rgb(post_colors):
     result = response.get_json()["results"][0]
     values = result["rgbaValues"]
     assert values["a"] < 1
-    assert result["rgba"] == (
+    assert result["translucent"] == (
         f"rgb({values['r']} {values['g']} {values['b']} / {values['a']})"
     )
 

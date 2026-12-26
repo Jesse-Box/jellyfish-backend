@@ -20,7 +20,7 @@ class RGBAValues(TypedDict):
 
 class ColorResult(TypedDict):
     original: str
-    rgba: str
+    translucent: str
     rgbaValues: RGBAValues
     id: NotRequired[str]
 
@@ -159,7 +159,7 @@ def calculate_transparent_colors(
             r, g, b = target_r, target_g, target_b
             result: ColorResult = {
                 "original": color,
-                "rgba": color,
+                "translucent": color,
                 "rgbaValues": {"r": r, "g": g, "b": b, "a": round(alpha, 3)},
             }
         else:
@@ -168,7 +168,7 @@ def calculate_transparent_colors(
             fmt = normalize_format(detect_format(color))
             result = {
                 "original": color,
-                "rgba": rgb_to_format(r, g, b, a, fmt, original=color),
+                "translucent": rgb_to_format(r, g, b, a, fmt, original=color),
                 "rgbaValues": {"r": r, "g": g, "b": b, "a": a},
             }
 

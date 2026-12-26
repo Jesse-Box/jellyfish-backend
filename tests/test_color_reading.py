@@ -82,7 +82,7 @@ def test_transparent_foreground_is_returned_untouched(post_colors, color, backgr
     result = response.get_json()["results"][0]
     r, g, b, alpha = parse_color(color)
     assert result["original"] == color
-    assert result["rgba"] == color
+    assert result["translucent"] == color
     assert result["rgbaValues"] == {"r": r, "g": g, "b": b, "a": round(alpha, 3)}
 
 
@@ -90,7 +90,7 @@ def test_transparent_and_solid_foregrounds_can_be_mixed(post_colors):
     response = post_colors(["#3b82f680", "#808080"])
 
     first, second = response.get_json()["results"]
-    assert first["rgba"] == "#3b82f680"
+    assert first["translucent"] == "#3b82f680"
     assert second["rgbaValues"] == {"r": 0, "g": 0, "b": 0, "a": 0.5}
 
 
