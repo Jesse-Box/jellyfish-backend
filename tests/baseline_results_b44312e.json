@@ -6,7 +6,7 @@
     "results": [
       {
         "original": "red",
-        "rgba": "red",
+        "translucent": "red",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -23,7 +23,7 @@
     "results": [
       {
         "original": "rebeccapurple",
-        "rgba": "rgb(64 0 127 / 0.8)",
+        "translucent": "rgb(64 0 127 / 0.8)",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -44,7 +44,7 @@
     "results": [
       {
         "original": "red",
-        "rgba": "red",
+        "translucent": "red",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -54,7 +54,7 @@
       },
       {
         "original": "rebeccapurple",
-        "rgba": "rgb(64 0 127 / 0.8)",
+        "translucent": "rgb(64 0 127 / 0.8)",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -64,7 +64,7 @@
       },
       {
         "original": "cornflowerblue",
-        "rgba": "rgb(1 81 225 / 0.61)",
+        "translucent": "rgb(1 81 225 / 0.61)",
         "rgbaValues": {
           "a": 0.61,
           "b": 225,
@@ -81,7 +81,7 @@
     "results": [
       {
         "original": "#ff0000",
-        "rgba": "#ff0000",
+        "translucent": "#ff0000",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -98,7 +98,7 @@
     "results": [
       {
         "original": "#f00",
-        "rgba": "#ff0000",
+        "translucent": "#ff0000",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -115,7 +115,7 @@
     "results": [
       {
         "original": "#f00f",
-        "rgba": "#ff0000ff",
+        "translucent": "#ff0000ff",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -132,7 +132,7 @@
     "results": [
       {
         "original": "#ff0000ff",
-        "rgba": "#ff0000ff",
+        "translucent": "#ff0000ff",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -149,7 +149,7 @@
     "results": [
       {
         "original": "#808080",
-        "rgba": "#00000080",
+        "translucent": "#00000080",
         "rgbaValues": {
           "a": 0.5,
           "b": 0,
@@ -166,7 +166,7 @@
     "results": [
       {
         "original": "#336699",
-        "rgba": "#02427fcc",
+        "translucent": "#02427fcc",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -187,7 +187,7 @@
     "results": [
       {
         "original": "#ff0000",
-        "rgba": "#ff0000",
+        "translucent": "#ff0000",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -197,7 +197,7 @@
       },
       {
         "original": "#00ff00",
-        "rgba": "#00ff00",
+        "translucent": "#00ff00",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -207,7 +207,7 @@
       },
       {
         "original": "#0000ff",
-        "rgba": "#0000ff",
+        "translucent": "#0000ff",
         "rgbaValues": {
           "a": 1,
           "b": 255,
@@ -224,7 +224,7 @@
     "results": [
       {
         "original": "rgb(255 0 0)",
-        "rgba": "rgb(255 0 0 / 1)",
+        "translucent": "rgb(255 0 0 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -241,7 +241,7 @@
     "results": [
       {
         "original": "rgba(255, 0, 0, 0.5)",
-        "rgba": "rgba(255, 0, 0, 0.5)",
+        "translucent": "rgba(255, 0, 0, 0.5)",
         "rgbaValues": {
           "a": 0.5,
           "b": 0,
@@ -258,7 +258,7 @@
     "results": [
       {
         "original": "rgba(255, 0, 0, 1)",
-        "rgba": "rgb(255 0 0 / 1)",
+        "translucent": "rgb(255 0 0 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -275,7 +275,7 @@
     "results": [
       {
         "original": "hsl(0 100% 50%)",
-        "rgba": "hsl(0.0 100.0% 50.0% / 1)",
+        "translucent": "hsl(0.0 100.0% 50.0% / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -292,7 +292,7 @@
     "results": [
       {
         "original": "hwb(0 0% 0%)",
-        "rgba": "hwb(0.0 0.0% 0.0% / 1)",
+        "translucent": "hwb(0.0 0.0% 0.0% / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -309,7 +309,7 @@
     "results": [
       {
         "original": "lab(54.29 80.81 69.89)",
-        "rgba": "lab(53.358 79.752 67.244 / 1)",
+        "translucent": "lab(53.358 79.752 67.244 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -326,7 +326,7 @@
     "results": [
       {
         "original": "lch(54.29 106.84 40.86)",
-        "rgba": "lch(53.358 104.317 40.136 / 1)",
+        "translucent": "lch(53.358 104.317 40.136 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -343,7 +343,7 @@
     "results": [
       {
         "original": "oklab(62.8% 0.2248 0.1258)",
-        "rgba": "oklab(62.80% 0.2249 0.1258 / 1)",
+        "translucent": "oklab(62.80% 0.2249 0.1258 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
@@ -360,7 +360,7 @@
     "results": [
       {
         "original": "oklch(62.8% 0.2577 29.23)",
-        "rgba": "oklch(62.80% 0.2577 29.234 / 1)",
+        "translucent": "oklch(62.80% 0.2577 29.234 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,

@@ -262,7 +262,7 @@ def test_an_omitted_alpha_and_an_explicit_none_stay_distinguishable(client):
     assert omitted_result["rgbaValues"]["a"] == 1
     assert explicit_result["rgbaValues"]["a"] == 0
     assert omitted_result["rgbaValues"] != explicit_result["rgbaValues"]
-    assert omitted_result["rgba"] != explicit_result["rgba"]
+    assert omitted_result["translucent"] != explicit_result["translucent"]
 
 
 def test_alpha_none_is_fully_transparent_per_the_specification():

@@ -60,7 +60,7 @@ def test_object_shape_keeps_every_existing_field(client):
     without_id = results_of(post(client, "#808080"))[0]
 
     assert with_id["original"] == without_id["original"]
-    assert with_id["rgba"] == without_id["rgba"]
+    assert with_id["translucent"] == without_id["translucent"]
     assert with_id["rgbaValues"] == without_id["rgbaValues"]
     assert set(with_id) - set(without_id) == {"id"}
 
