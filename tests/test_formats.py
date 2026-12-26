@@ -70,7 +70,7 @@ def test_hex_six_digit_returns_translucent_rgba(post_colors):
     [
         ("#ff0000", "#ff0000"),
         ("#f00", "#ff0000"),
-        ("#808080", "rgba(0, 0, 0, 0.5)"),
+        ("#808080", "#00000080"),
         ("#f00f", "#ff0000ff"),
         ("#ff0000ff", "#ff0000ff"),
         ("#80808080", "#80808080"),

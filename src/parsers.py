@@ -561,16 +561,14 @@ def rgb_to_format(
     if fmt == "named":
         if a == 1 and original:
             return original
-        return f"rgba({r}, {g}, {b}, {a})"
+        return f"rgb({r} {g} {b}{alpha_str})"
 
     if fmt == "hex":
         original_len = len(original.replace("#", "")) if original else 6
-        if original_len in (4, 8):
-            alpha_hex = round(a * 255)
-            return f"#{r:02x}{g:02x}{b:02x}{alpha_hex:02x}"
-        if a == 1:
+        if a == 1 and original_len not in (4, 8):
             return f"#{r:02x}{g:02x}{b:02x}"
-        return f"rgba({r}, {g}, {b}, {a})"
+        alpha_hex = round(a * 255)
+        return f"#{r:02x}{g:02x}{b:02x}{alpha_hex:02x}"
 
     if fmt == "rgba":
         return f"rgba({r}, {g}, {b}, {a})"

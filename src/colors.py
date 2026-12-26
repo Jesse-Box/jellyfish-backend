@@ -1,6 +1,14 @@
 from typing import NamedTuple, NotRequired, TypedDict, cast
 
-from .parsers import RGB, RGBA, detect_format, parse_color, parse_to_rgb, rgb_to_format
+from .parsers import (
+    RGB,
+    RGBA,
+    detect_format,
+    normalize_format,
+    parse_color,
+    parse_to_rgb,
+    rgb_to_format,
+)
 
 
 class RGBAValues(TypedDict):
@@ -157,7 +165,7 @@ def calculate_transparent_colors(
         else:
             match = find_best_rgba_match((target_r, target_g, target_b), background_rgb)
             r, g, b, a = cast(RGBA, match)
-            fmt = detect_format(color)
+            fmt = normalize_format(detect_format(color))
             result = {
                 "original": color,
                 "rgba": rgb_to_format(r, g, b, a, fmt, original=color),
