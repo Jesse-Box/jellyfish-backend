@@ -143,7 +143,7 @@ def test_full_opacity_named_color_echoes_the_name(post_colors):
     assert result["rgba"] == "red"
 
 
-def test_translucent_named_color_returns_rgba(post_colors):
+def test_translucent_named_color_falls_back_to_modern_rgb(post_colors):
     response = post_colors("rebeccapurple", background="white")
 
     assert response.status_code == 200, response.get_json()
@@ -152,7 +152,7 @@ def test_translucent_named_color_returns_rgba(post_colors):
     values = result["rgbaValues"]
     assert values["a"] < 1
     assert result["rgba"] == (
-        f"rgba({values['r']}, {values['g']}, {values['b']}, {values['a']})"
+        f"rgb({values['r']} {values['g']} {values['b']} / {values['a']})"
     )
 
 
