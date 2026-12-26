@@ -23,17 +23,24 @@ early and do not substitute an alias for it.
 ## What already works, verified by execution
 
 `rgb_to_format` (`src/parsers.py:551-613`) is a complete RGB-to-format conversion suite wired
-into the response at `src/colors.py:163`. Running it directly:
+into the response at `src/colors.py:163`. Running it directly on the result the solver returns
+for gainsboro on black, `(253, 253, 253, 0.87)`, where each `in=` is that format's own
+spelling of `#dcdcdc`:
 
 ```
- oklch in=oklch(0.9 0 0)     -> oklch(0.9940 0.0000 89.876 / 0.87)
-   lab in=lab(50 20 30)      -> lab(99.310 -0.000 0.000 / 0.87)
-   hsl in=hsl(0 100% 50%)    -> hsl(0.0 0.0% 99.2% / 0.87)
-   hex in=#dcdcdcff          -> #fdfdfdde
-   hex in=#dcdcdc            -> rgba(253, 253, 253, 0.87)      <- gap
- named in=gainsboro          -> rgba(253, 253, 253, 0.87)      <- limit
-   rgb in=rgb(255 0 0)       -> rgb(255 0 0 / 1.0)
-  rgba in=rgba(255, 0, 0, 1) -> rgba(255, 0, 0, 1.0)           <- leak
+ oklch in=oklch(0.8945 0.0000 89.876) -> oklch(0.9940 0.0000 89.876 / 0.87)
+   lab in=lab(87.761 -0.000 0.000)    -> lab(99.310 -0.000 0.000 / 0.87)
+   hsl in=hsl(0.0 0.0% 86.3%)         -> hsl(0.0 0.0% 99.2% / 0.87)
+   hex in=#dcdcdcff                   -> #fdfdfdde
+   hex in=#dcdcdc                     -> rgba(253, 253, 253, 0.87)   <- gap
+ named in=gainsboro                   -> rgba(253, 253, 253, 0.87)   <- limit
+```
+
+And on `(255, 0, 0, 1)`, the opaque result for red on white:
+
+```
+   rgb in=rgb(255 0 0)                -> rgb(255 0 0 / 1)
+  rgba in=rgba(255, 0, 0, 1)          -> rgba(255, 0, 0, 1)          <- leak
 ```
 
 The guarantee that makes this work is `src/validation.py:131`, which rejects any value whose
@@ -80,9 +87,14 @@ and is answered rather than overridden.
 - **The already-translucent branch is correct as written.** `src/colors.py:150-156` returns
   `"rgba": color` — the input echoed verbatim — when `alpha < 1`, because there is nothing to
   solve. That is trivially in the declared format. Leave it alone; it is not the gap.
-- **The baseline fixture is the blast radius.** `tests/baseline_results_b44312e.json`, asserted
-  at `tests/test_format_contract.py:283-299`, pins every current output spelling. Any change
-  here regenerates it, which retires the byte-identical criteria at
+- **The baseline fixture is the blast radius, and it is loaded by five test modules, not one.**
+  `tests/baseline_results_b44312e.json` pins every current output spelling, and is read at
+  `tests/test_color_ids.py:6`, `tests/test_channel_attribution.py:7`,
+  `tests/test_angle_units.py:9`, `tests/test_format_contract.py:13` and
+  `tests/test_malformed_color_functions.py:13`. The wholesale per-entry assertion lives at
+  `tests/test_format_contract.py:283-299`, but all five modules fail together when a spelling
+  changes — verified by execution: every one of them was red before the fixture was regenerated
+  and green after. Any change here regenerates it, which retires the byte-identical criteria at
   `SPEC-backend-format-contract.md:160-161` and `:195`. Regeneration must be a reviewable diff,
   not a silent refresh.
 
@@ -98,5 +110,5 @@ and is answered rather than overridden.
   asserted across the backend suite. A candidate for format-native channel values one day;
   not now.
 - **Unconditional `/ 1` on opaque results.** `src/parsers.py:559` appends the alpha
-  unconditionally, so an opaque result reads `rgb(255 0 0 / 1.0)`. Valid CSS, slightly noisy,
+  unconditionally, so an opaque result reads `rgb(255 0 0 / 1)`. Valid CSS, slightly noisy,
   and entangled with the whole baseline. Not this initiative.

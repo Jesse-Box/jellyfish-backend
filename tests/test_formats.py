@@ -58,7 +58,7 @@ def test_supported_format_returns_well_formed_result(
     assert result["rgba"]
 
 
-def test_hex_six_digit_returns_translucent_rgba(post_colors):
+def test_hex_six_digit_request_succeeds_and_echoes_its_input(post_colors):
     response = post_colors("#ff0000")
 
     assert response.status_code == 200, response.get_json()

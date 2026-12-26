@@ -26,7 +26,7 @@ this repo already treats as drifted (`SPEC-backend-format-contract.md:212-216`).
 |---|---|
 | `rgb_to_format` run directly | `oklch`, `lab`, `lch`, `hsl`, `hwb`, `oklab` and `rgb` already return format-native strings |
 | `rgb_to_format` run directly | `hex` in `#dcdcdcff` -> `#fdfdfdde`; `hex` in `#dcdcdc` -> `rgba(253, 253, 253, 0.87)` |
-| `rgb_to_format` run directly | `rgb(255 0 0)` -> `rgb(255 0 0 / 1.0)` but `rgba(255, 0, 0, 1)` -> `rgba(255, 0, 0, 1.0)`, both under `colorFormat: "rgb"` |
+| `rgb_to_format` run directly | `rgb(255 0 0)` -> `rgb(255 0 0 / 1)` but `rgba(255, 0, 0, 1)` -> `rgba(255, 0, 0, 1)`, both under `colorFormat: "rgb"` |
 | `src/colors.py:163` | The only call site of `rgb_to_format` in the codebase |
 | `src/colors.py:160` | Passes bare `detect_format(color)`, never `normalize_format` — the source of the two-spelling leak |
 | `src/colors.py:150-156` | The `alpha < 1` branch returns `"rgba": color`, echoing the input; it never reaches `rgb_to_format` |
