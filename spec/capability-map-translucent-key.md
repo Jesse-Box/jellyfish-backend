@@ -60,19 +60,28 @@ echo branch still returns a caller's own `rgba(...)` string verbatim. None of th
 
 - **No alias, no deprecation period.** The operator chose the clean drop over an additive
   `translucent` + `rgba` pair. Do not reintroduce one as a "safe" intermediate.
-- **`rgbaValues` is out of scope.** It is equally misnamed and is **dead in the frontend** —
-  declared at `jellyfish-frontend-web/src/api/types.ts:5` and read nowhere outside tests — but
-  it is asserted across six backend test modules and all 19 baseline fixture cases. Renaming it
-  is a separate decision with its own blast radius. See *Open questions*.
+- **`rgbaValues` stays, and it is not a misnomer.** An earlier draft of this map called it
+  "equally misnamed"; that was wrong. It is typed `{r: int, g: int, b: int, a: float}`
+  (`src/colors.py:14-18`) and holds genuine 8-bit sRGB plus alpha whatever format was declared —
+  an `oklch` request returns `{"r": 255, "g": 255, "b": 255, "a": 0.87}`. The old `rgba` key
+  was a misnomer because it held `oklch(...)` and `#rrggbbaa` strings; this one describes its
+  contents exactly. Nothing about it renames.
 - **The key is the only thing renaming.** No value, no format, no behaviour. Every response
   must be byte-identical to today apart from that one key's name.
 
 ## Open questions
 
-1. **Does `rgbaValues` follow?** Leaving it beside `translucent` is internally inconsistent —
-   `{"translucent": ..., "rgbaValues": ...}` reads oddly. Renaming it to `translucentValues`
-   touches six backend test modules and 19 fixture entries for a field no frontend code reads.
-   Worth deciding deliberately rather than drifting into.
+1. **Should `rgbaValues` be removed?** Not renamed — see above, the name is accurate. The only
+   live question is whether a field nothing reads should exist. Measured: in
+   `jellyfish-frontend-web` it appears exactly once outside tests, as a type declaration at
+   `src/api/types.ts:5`, and no code reads it; in this repo it carries 30 assertions across
+   seven test modules, 23 fixture entries and three README mentions.
+
+   **Recommendation: leave it.** It is the only pre-parsed form of the result in the response —
+   `translucent` is a CSS string a consumer must parse, `rgbaValues` is the same information as
+   numbers. The frontend ignores it because it pipes the string straight into a CSS property,
+   which is a consumer choice rather than evidence the field is dead in the API. Removing it
+   would be a breaking change to a public contract for no gain.
 2. **Does the hardcoded docstring example in `src/app.py:74` count as contract?** It is prose,
    it is already drifted in other ways, and this repo does not treat documentation as a source
    of truth — but it is the first thing a reader sees. Update it, and do not infer anything
