@@ -153,8 +153,15 @@ Inherits the repo: Python 3.13, Flask, pytest, ruff, mypy. Virtualenv at `./venv
 Run:        ./venv/bin/python -m src.app    # serves http://127.0.0.1:5000
 Test:       ./venv/bin/python -m pytest
 Lint:       ruff check .
+Format:     ruff format --check .
 Typecheck:  mypy
 ```
+
+**There are four gates, not three — `ruff check` and `ruff format` are different commands.**
+`.github/workflows/tests.yml:27-39` runs `pytest`, `ruff check .`, `ruff format --check .` and
+`mypy`, all inside a job *named* `pytest`, so a formatter failure reports as "pytest failing"
+and reads like a test failure. Lint passing says nothing about formatting. Run
+`ruff format .` to fix, `ruff format --check .` to verify.
 
 **The venv is partially provisioned — verified, not assumed.** `pytest` is installed inside
 `./venv`, but `ruff` and `mypy` are **not**, despite both being pinned in `requirements.txt`.
@@ -229,10 +236,13 @@ comment already sits at an edited site, keep one there but make it describe pres
 ## Boundaries
 
 **Always**
-- Run pytest, ruff and mypy before committing. Baseline: 849 tests, `ruff check .` clean,
-  `mypy` reporting "no issues found in 6 source files".
-- Check all three actually ran. `python3 -m ruff` exits non-zero with "No module named ruff" in
+- Run all **four** gates before committing — pytest, `ruff check .`, `ruff format --check .`
+  and `mypy`. Baseline: 849 tests, lint clean, format clean, `mypy` reporting "no issues found
+  in 6 source files".
+- Check all four actually ran. `python3 -m ruff` exits non-zero with "No module named ruff" in
   this venv, which is easy to mistake for a lint failure or to skip past.
+- Never infer formatting from lint. `ruff check` passes on code `ruff format` would rewrite,
+  and the CI job's name hides which step failed.
 - Work on a feature branch created off `main`.
 - Keep `rgbaValues` exact; quantisation belongs to the hex string alone.
 - Spell every computed alpha with the shared `alpha_str` at `src/parsers.py:559`, never a
@@ -271,7 +281,8 @@ comment already sits at an edited site, keep one there but make it describe pres
 8. `rgbaValues` is unchanged in shape and precision for every format.
 9. The regenerated baseline differs only in hex, `named`-translucent and `rgba()`-input
    entries, committed separately from the behaviour change.
-10. pytest, ruff and mypy pass. Test count is 849 or higher.
+10. All four gates pass — pytest, `ruff check`, `ruff format --check` and `mypy`. Test count
+    is 849 or higher, and CI is green on the pull request rather than merely green locally.
 11. Committed and pushed to a feature branch. No PR opened.
 
 ## Out of Scope (Deferred)
