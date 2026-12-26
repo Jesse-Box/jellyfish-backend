@@ -23,7 +23,7 @@
     "results": [
       {
         "original": "rebeccapurple",
-        "rgba": "rgba(64, 0, 127, 0.8)",
+        "rgba": "rgb(64 0 127 / 0.8)",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -54,7 +54,7 @@
       },
       {
         "original": "rebeccapurple",
-        "rgba": "rgba(64, 0, 127, 0.8)",
+        "rgba": "rgb(64 0 127 / 0.8)",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -64,7 +64,7 @@
       },
       {
         "original": "cornflowerblue",
-        "rgba": "rgba(1, 81, 225, 0.61)",
+        "rgba": "rgb(1 81 225 / 0.61)",
         "rgbaValues": {
           "a": 0.61,
           "b": 225,
@@ -149,7 +149,7 @@
     "results": [
       {
         "original": "#808080",
-        "rgba": "rgba(0, 0, 0, 0.5)",
+        "rgba": "#00000080",
         "rgbaValues": {
           "a": 0.5,
           "b": 0,
@@ -166,7 +166,7 @@
     "results": [
       {
         "original": "#336699",
-        "rgba": "rgba(2, 66, 127, 0.8)",
+        "rgba": "#02427fcc",
         "rgbaValues": {
           "a": 0.8,
           "b": 127,
@@ -258,7 +258,7 @@
     "results": [
       {
         "original": "rgba(255, 0, 0, 1)",
-        "rgba": "rgba(255, 0, 0, 1)",
+        "rgba": "rgb(255 0 0 / 1)",
         "rgbaValues": {
           "a": 1,
           "b": 0,
