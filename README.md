@@ -73,13 +73,13 @@ curl -X POST http://127.0.0.1:5000/api/colors/ \
   "results": [
     {
       "original": "#808080",
-      "rgba": "rgba(0, 0, 0, 0.5)",
       "rgbaValues": {
         "a": 0.5,
         "b": 0,
         "g": 0,
         "r": 0
-      }
+      },
+      "translucent": "#00000080"
     }
   ],
   "status": "success"
@@ -100,23 +100,23 @@ curl -X POST http://127.0.0.1:5000/api/colors/ \
   "results": [
     {
       "original": "rebeccapurple",
-      "rgba": "rgba(64, 0, 127, 0.8)",
       "rgbaValues": {
         "a": 0.8,
         "b": 127,
         "g": 0,
         "r": 64
-      }
+      },
+      "translucent": "rgb(64 0 127 / 0.8)"
     },
     {
       "original": "cornflowerblue",
-      "rgba": "rgba(1, 81, 225, 0.61)",
       "rgbaValues": {
         "a": 0.61,
         "b": 225,
         "g": 81,
         "r": 1
-      }
+      },
+      "translucent": "rgb(1 81 225 / 0.61)"
     }
   ],
   "status": "success"
