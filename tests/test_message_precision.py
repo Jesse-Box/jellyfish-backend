@@ -20,6 +20,15 @@ COLOUR_REASONS = {
     "not-representable",
 }
 
+BACKGROUND_PER_FORMAT = {
+    "hex": HEX_WHITE,
+    "named": "white",
+    "rgb": "rgb(255 255 255)",
+    "hsl": "hsl(0 0% 100%)",
+    "oklch": "oklch(100% 0 0)",
+    "lab": "lab(100 0 0)",
+}
+
 RAW_BODIES = [
     ("hi", "text/plain"),
     ("{nope", "application/json"),
@@ -171,14 +180,9 @@ def test_the_sweep_reaches_every_reason_code(client):
     ],
     ids=["Hello", "zz"],
 )
-def test_not_a_number_names_the_type(client, foreground, expected):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "rgb",
-            "backgroundColor": "rgb(255 255 255)",
-            "foregroundColor": foreground,
-        },
+def test_not_a_number_names_the_type(post_colors, foreground, expected):
+    response = post_colors(
+        foreground, background=BACKGROUND_PER_FORMAT["rgb"], color_format="rgb"
     )
 
     entry = response.get_json()["errors"][0]
@@ -186,14 +190,9 @@ def test_not_a_number_names_the_type(client, foreground, expected):
     assert entry["message"] == expected
 
 
-def test_not_finite_never_calls_a_number_a_string(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "rgb",
-            "backgroundColor": "rgb(255 255 255)",
-            "foregroundColor": "rgb(1e400 0 0)",
-        },
+def test_not_finite_never_calls_a_number_a_string(post_colors):
+    response = post_colors(
+        "rgb(1e400 0 0)", background=BACKGROUND_PER_FORMAT["rgb"], color_format="rgb"
     )
 
     entry = response.get_json()["errors"][0]
@@ -202,15 +201,12 @@ def test_not_finite_never_calls_a_number_a_string(client):
     assert "string" not in entry["message"]
 
 
-def test_no_non_finite_message_anywhere_says_string(client):
+def test_no_non_finite_message_anywhere_says_string(post_colors):
     for token in ("1e400", "inf", "-inf"):
-        response = client.post(
-            "/api/colors/",
-            json={
-                "colorFormat": "rgb",
-                "backgroundColor": "rgb(255 255 255)",
-                "foregroundColor": f"rgb({token} 0 0)",
-            },
+        response = post_colors(
+            f"rgb({token} 0 0)",
+            background=BACKGROUND_PER_FORMAT["rgb"],
+            color_format="rgb",
         )
 
         for entry in response.get_json()["errors"]:
@@ -218,14 +214,11 @@ def test_no_non_finite_message_anywhere_says_string(client):
                 assert "string" not in entry["message"], entry
 
 
-def test_one_grammar_across_a_multi_finding_colour(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "oklch",
-            "backgroundColor": "oklch(100% 0 0)",
-            "foregroundColor": "oklch(zz qq 50%)",
-        },
+def test_one_grammar_across_a_multi_finding_colour(post_colors):
+    response = post_colors(
+        "oklch(zz qq 50%)",
+        background=BACKGROUND_PER_FORMAT["oklch"],
+        color_format="oklch",
     )
 
     messages = [entry["message"] for entry in response.get_json()["errors"]]
@@ -239,14 +232,9 @@ def test_one_grammar_across_a_multi_finding_colour(client):
     assert not any("got " in message for message in messages)
 
 
-def test_none_not_allowed_quotes_nothing(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "rgb",
-            "backgroundColor": "rgb(255 255 255)",
-            "foregroundColor": "rgb(none, 0, 0)",
-        },
+def test_none_not_allowed_quotes_nothing(post_colors):
+    response = post_colors(
+        "rgb(none, 0, 0)", background=BACKGROUND_PER_FORMAT["rgb"], color_format="rgb"
     )
 
     entry = response.get_json()["errors"][0]
@@ -271,27 +259,17 @@ def test_none_not_allowed_quotes_nothing(client):
     ],
     ids=["percentage", "angle"],
 )
-def test_the_remaining_channel_messages(client, fmt, foreground, expected):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": fmt,
-            "backgroundColor": "oklch(100% 0 0)",
-            "foregroundColor": foreground,
-        },
+def test_the_remaining_channel_messages(post_colors, fmt, foreground, expected):
+    response = post_colors(
+        foreground, background=BACKGROUND_PER_FORMAT["oklch"], color_format=fmt
     )
 
     assert response.get_json()["errors"][0]["message"] == expected
 
 
-def test_alpha_keeps_the_same_grammar(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "rgb",
-            "backgroundColor": "rgb(255 255 255)",
-            "foregroundColor": "rgb(255 0 0 / zz)",
-        },
+def test_alpha_keeps_the_same_grammar(post_colors):
+    response = post_colors(
+        "rgb(255 0 0 / zz)", background=BACKGROUND_PER_FORMAT["rgb"], color_format="rgb"
     )
 
     entry = response.get_json()["errors"][0]
@@ -320,54 +298,31 @@ def test_alpha_keeps_the_same_grammar(client):
     ids=["digits", "length", "named", "mismatch", "count", "unrepresentable"],
 )
 def test_colour_level_wording_is_unchanged_but_for_the_full_stop(
-    client, fmt, value, expected
+    post_colors, fmt, value, expected
 ):
-    backgrounds = {
-        "hex": "#ffffff",
-        "named": "white",
-        "hsl": "hsl(0 0% 100%)",
-        "oklch": "oklch(100% 0 0)",
-        "lab": "lab(100 0 0)",
-    }
-
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": fmt,
-            "backgroundColor": backgrounds[fmt],
-            "foregroundColor": value,
-        },
+    response = post_colors(
+        value, background=BACKGROUND_PER_FORMAT[fmt], color_format=fmt
     )
 
     assert response.get_json()["errors"][0]["message"] == expected
 
 
-def test_non_opaque_background_wording_is_unchanged_but_for_the_full_stop(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "hex",
-            "backgroundColor": "#3b82f680",
-            "foregroundColor": "#ff0000",
-        },
-    )
+def test_non_opaque_background_wording_is_unchanged_but_for_the_full_stop(post_colors):
+    response = post_colors("#ff0000", background="#3b82f680", color_format="hex")
 
     entry = response.get_json()["errors"][0]
     assert entry["reason"] == "not-opaque"
     assert entry["message"] == 'backgroundColor must be fully opaque, got "#3b82f680".'
 
 
-def test_structural_fields_are_untouched_by_the_wording_change(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "oklch",
-            "backgroundColor": "oklch(100% 0 0)",
-            "foregroundColor": [
-                {"id": "f1", "value": "oklch(0.7 0.2 30)"},
-                {"id": "f2", "value": "oklch(zz qq 50%)"},
-            ],
-        },
+def test_structural_fields_are_untouched_by_the_wording_change(post_colors):
+    response = post_colors(
+        [
+            {"id": "f1", "value": "oklch(0.7 0.2 30)"},
+            {"id": "f2", "value": "oklch(zz qq 50%)"},
+        ],
+        background=BACKGROUND_PER_FORMAT["oklch"],
+        color_format="oklch",
     )
 
     assert response.status_code == 400
