@@ -266,61 +266,59 @@ def test_short_and_long_value_lists_are_rejected_without_a_channel(
     )
 
 
-def test_format_mismatch_carries_no_channel(client):
-    response = post(client, "hsl", "rgb(255 0 0)")
+COLOUR_LEVEL_FAILURES = [
+    (
+        "hsl",
+        "rgb(255 0 0)",
+        "format-mismatch",
+        'Expected an hsl color, got "rgb(255 0 0)".',
+    ),
+    ("named", "burgundy", "unrecognised-color", '"burgundy" is not a CSS color name.'),
+    (
+        "hex",
+        "#gggggg",
+        "hex-bad-digits",
+        'Hex colors use digits 0-9 and letters a-f, got "#gggggg".',
+    ),
+    ("hex", "#12345", "hex-bad-length", "Hex colors have 3, 4, 6 or 8 digits, got 5."),
+    ("hex", "ffffff", "format-mismatch", 'Expected a hex color, got "ffffff".'),
+    (
+        "lab",
+        "lab(1e308 1e308 1e308)",
+        "not-representable",
+        '"lab(1e308 1e308 1e308)" can\'t be represented as a color.',
+    ),
+    (
+        "rgb",
+        "rgb(255 0 0 / zz)",
+        "not-a-number",
+        "'opacity' must be a number, but string \"zz\" was sent.",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "fmt, value, reason, message",
+    COLOUR_LEVEL_FAILURES,
+    ids=[
+        "format-mismatch",
+        "unrecognised-name",
+        "hex-bad-digits",
+        "hex-bad-length",
+        "hex-no-hash",
+        "not-representable",
+        "alpha-token",
+    ],
+)
+def test_colour_level_failures_carry_no_channel(client, fmt, value, reason, message):
+    response = post(client, fmt, value)
 
     assert response.status_code == 400
 
     entry = only_error(response)
     assert "channel" not in entry
-    assert entry["reason"] == "format-mismatch"
-    assert entry["message"] == 'Expected an hsl color, got "rgb(255 0 0)".'
-
-
-def test_unrecognised_color_name_carries_no_channel(client):
-    response = post(client, "named", "burgundy")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "unrecognised-color"
-    assert entry["message"] == '"burgundy" is not a CSS color name.'
-
-
-def test_hex_bad_digits_carries_no_channel(client):
-    response = post(client, "hex", "#gggggg")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "hex-bad-digits"
-    assert entry["message"] == (
-        'Hex colors use digits 0-9 and letters a-f, got "#gggggg".'
-    )
-
-
-def test_hex_bad_length_carries_no_channel(client):
-    response = post(client, "hex", "#12345")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "hex-bad-length"
-    assert entry["message"] == "Hex colors have 3, 4, 6 or 8 digits, got 5."
-
-
-def test_hex_without_a_hash_is_a_format_mismatch(client):
-    response = post(client, "hex", "ffffff")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "format-mismatch"
-    assert entry["message"] == 'Expected a hex color, got "ffffff".'
+    assert entry["reason"] == reason
+    assert entry["message"] == message
 
 
 def test_non_opaque_background_carries_no_channel(client):
@@ -341,19 +339,6 @@ def test_non_opaque_background_carries_no_channel(client):
     assert entry["reason"] == "not-opaque"
     assert entry["message"] == (
         'backgroundColor must be fully opaque, got "#3b82f680".'
-    )
-
-
-def test_unrepresentable_conversion_carries_no_channel(client):
-    response = post(client, "lab", "lab(1e308 1e308 1e308)")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "not-representable"
-    assert entry["message"] == (
-        '"lab(1e308 1e308 1e308)" can\'t be represented as a color.'
     )
 
 
@@ -378,17 +363,6 @@ def test_every_colour_level_failure_has_a_distinct_reason(client):
 
     assert len(set(reasons)) == len(cases), reasons
     assert len(set(messages)) == len(cases), messages
-
-
-def test_a_failing_alpha_token_carries_no_channel(client):
-    response = post(client, "rgb", "rgb(255 0 0 / zz)")
-
-    assert response.status_code == 400
-
-    entry = only_error(response)
-    assert "channel" not in entry
-    assert entry["reason"] == "not-a-number"
-    assert entry["message"] == "'opacity' must be a number, but string \"zz\" was sent."
 
 
 def test_hex_with_four_digits_still_succeeds(client):
