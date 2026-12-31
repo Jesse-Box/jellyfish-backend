@@ -82,6 +82,14 @@ def post(client, body):
     return client.post("/api/colors/", json=body)
 
 
+def baseline_body(case):
+    return {
+        "colorFormat": case["colorFormat"],
+        "backgroundColor": case["backgroundColor"],
+        "foregroundColor": case["foregroundColor"],
+    }
+
+
 def post_foreground(client, name, value):
     color_format, background = FUNCTION_FORMATS[name]
     return post(
@@ -189,16 +197,9 @@ def test_malformed_colour_still_detects_as_its_function_format(name, kind, value
 
 @pytest.mark.parametrize("name", list(FUNCTION_FORMATS), ids=list(FUNCTION_FORMATS))
 def test_well_formed_value_for_each_format_still_succeeds(client, name):
-    color_format, background = FUNCTION_FORMATS[name]
+    background = FUNCTION_FORMATS[name][1]
 
-    response = post(
-        client,
-        {
-            "colorFormat": color_format,
-            "backgroundColor": background,
-            "foregroundColor": background,
-        },
-    )
+    response = post_foreground(client, name, background)
 
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["results"][0]["original"] == background
@@ -211,14 +212,7 @@ def test_validating_requests_are_unchanged_by_the_malformed_input_fix(client):
     assert baseline
 
     for case in baseline:
-        response = post(
-            client,
-            {
-                "colorFormat": case["colorFormat"],
-                "backgroundColor": case["backgroundColor"],
-                "foregroundColor": case["foregroundColor"],
-            },
-        )
+        response = post(client, baseline_body(case))
 
         assert response.status_code == 200, (case, response.get_json())
         assert response.get_json()["results"] == case["results"], case
@@ -234,16 +228,7 @@ EXTREME_IDS = [value for _, value in EXTREME_CASES]
 
 @pytest.mark.parametrize("name, value", EXTREME_CASES, ids=EXTREME_IDS)
 def test_extreme_values_never_produce_a_server_error(client, name, value):
-    color_format, background = FUNCTION_FORMATS[name]
-
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": color_format,
-            "backgroundColor": background,
-            "foregroundColor": value,
-        },
-    )
+    response = post_foreground(client, name, value)
 
     assert response.status_code != 500, response.get_json()
     assert response.status_code in (200, 400), response.get_json()

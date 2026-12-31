@@ -233,13 +233,11 @@ def test_baseline_still_matches_for_requests_without_ids(client):
     assert baseline
 
     for case in baseline:
-        response = client.post(
-            "/api/colors/",
-            json={
-                "colorFormat": case["colorFormat"],
-                "backgroundColor": case["backgroundColor"],
-                "foregroundColor": case["foregroundColor"],
-            },
+        response = post(
+            client,
+            case["foregroundColor"],
+            background=case["backgroundColor"],
+            color_format=case["colorFormat"],
         )
 
         assert response.status_code == 200, (case, response.get_json())
