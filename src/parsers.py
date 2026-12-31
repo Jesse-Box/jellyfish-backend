@@ -382,15 +382,14 @@ def _rgb_to_hsl(r, g, b):
 
 def _hwb_to_rgb(h, w, b):
     """h [0,360), w [0,1], b [0,1] → (r, g, b) 0-255."""
-    w_, b_ = w, b
-    if w_ + b_ >= 1:
-        grey = round(w_ / (w_ + b_) * 255)
+    if w + b >= 1:
+        grey = round(w / (w + b) * 255)
         return grey, grey, grey
-    r, g, bv = _hsl_to_rgb(h, 1.0, 0.5)
-    r = round(r / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    g = round(g / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    bv = round(bv / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    return r, g, bv
+    hue_room = 1 - w - b
+    return tuple(
+        round(channel / 255 * hue_room * 255 + w * 255)
+        for channel in _hsl_to_rgb(h, 1.0, 0.5)
+    )
 
 
 def _rgb_to_hwb(r, g, b):
