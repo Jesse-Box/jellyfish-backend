@@ -555,6 +555,14 @@ def parse_to_rgb(color: str) -> RGB:
     return parse_color(color)[:3]
 
 
+def _ok_lightness(lightness: float, fmt: str, original: str | None) -> str:
+    """OKLab/OKLCh lightness, as a percentage when the input wrote one."""
+    wrote_percent = original and re.match(
+        rf"{fmt}\(\s*[\d.]+%", original, re.IGNORECASE
+    )
+    return f"{lightness * 100:.2f}%" if wrote_percent else f"{lightness:.4f}"
+
+
 def rgb_to_format(
     r: int, g: int, b: int, a: float, fmt: str | None, original: str | None = None
 ) -> str:
@@ -601,18 +609,10 @@ def rgb_to_format(
 
     if fmt == "oklch":
         L, C, H = _rgb_to_oklch(r, g, b)
-        use_percent = original and re.match(
-            r"oklch\(\s*[\d.]+%", original, re.IGNORECASE
-        )
-        l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
-        return f"oklch({l_str} {C:.4f} {H:.3f}{alpha_str})"
+        return f"oklch({_ok_lightness(L, fmt, original)} {C:.4f} {H:.3f}{alpha_str})"
 
     if fmt == "oklab":
         L, av, bv = _rgb_to_oklab(r, g, b)
-        use_percent = original and re.match(
-            r"oklab\(\s*[\d.]+%", original, re.IGNORECASE
-        )
-        l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
-        return f"oklab({l_str} {av:.4f} {bv:.4f}{alpha_str})"
+        return f"oklab({_ok_lightness(L, fmt, original)} {av:.4f} {bv:.4f}{alpha_str})"
 
     raise ValueError(f"Unsupported format: {fmt}")
