@@ -57,18 +57,6 @@ def foreground_entries(foreground_color: object) -> list[ForegroundEntry]:
     return entries
 
 
-def _as_entries(
-    foreground_colors: str | list[str] | list[ForegroundEntry],
-) -> list[ForegroundEntry]:
-    if isinstance(foreground_colors, str):
-        return [ForegroundEntry(foreground_colors)]
-
-    return [
-        item if isinstance(item, ForegroundEntry) else ForegroundEntry(item)
-        for item in foreground_colors
-    ]
-
-
 def _clamp_channel(value: int) -> int:
     return max(0, min(255, value))
 
@@ -131,15 +119,15 @@ def find_best_rgba_match(
 
 
 def calculate_transparent_colors(
-    foreground_colors: str | list[str] | list[ForegroundEntry],
+    foreground_colors: list[ForegroundEntry],
     background_color: str,
 ) -> list[ColorResult]:
     """
     Calculate transparent RGBA values for given foreground colors against a background.
 
     Args:
-        foreground_colors: a color string, a list of them, or a list of entries each
-            pairing a color with an optional client-supplied id
+        foreground_colors: entries each pairing a color with an optional
+            client-supplied id
         background_color: str - background color (any supported format)
 
     Returns:
@@ -149,7 +137,7 @@ def calculate_transparent_colors(
     background_rgb = parse_to_rgb(background_color)
     results: list[ColorResult] = []
 
-    for entry in _as_entries(foreground_colors):
+    for entry in foreground_colors:
         color = entry.value
         target_r, target_g, target_b, alpha = parse_color(color)
 
