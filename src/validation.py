@@ -157,6 +157,15 @@ def foreground_items(foreground_color: object) -> list[tuple[object, str | None]
     return pairs
 
 
+def _shape_failure(
+    message: str,
+    prose: str | None = None,
+    index: int | None = None,
+    identifier: str | None = None,
+) -> list[Finding]:
+    return [_finding("foregroundColor", message, prose, index, identifier)]
+
+
 def validate_foreground_shape(foreground_color: object) -> list[Finding]:
     if not isinstance(foreground_color, list):
         return []
@@ -168,47 +177,35 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
         return []
 
     if any(isinstance(item, str) for item in items):
-        return [
-            _finding(
-                "foregroundColor",
-                "foregroundColor must be either all strings or all objects, not a mix.",
-            )
-        ]
+        return _shape_failure(
+            "foregroundColor must be either all strings or all objects, not a mix."
+        )
 
     seen: set[str] = set()
 
     for index, item in enumerate(items):
         if not isinstance(item, dict):
-            return [
-                _finding(
-                    "foregroundColor",
-                    "foregroundColor must be an object with a value.",
-                    f"foregroundColor at index {index} must be an object with a value.",
-                    index,
-                )
-            ]
+            return _shape_failure(
+                "foregroundColor must be an object with a value.",
+                f"foregroundColor at index {index} must be an object with a value.",
+                index,
+            )
 
         fields: dict[object, object] = dict(item)
 
         if "value" not in fields:
-            return [
-                _finding(
-                    "foregroundColor",
-                    "foregroundColor is missing value.",
-                    f"foregroundColor at index {index} is missing value.",
-                    index,
-                )
-            ]
+            return _shape_failure(
+                "foregroundColor is missing value.",
+                f"foregroundColor at index {index} is missing value.",
+                index,
+            )
 
         if not isinstance(fields.get("value"), str):
-            return [
-                _finding(
-                    "foregroundColor",
-                    "foregroundColor value must be a string.",
-                    f"foregroundColor value at index {index} must be a string.",
-                    index,
-                )
-            ]
+            return _shape_failure(
+                "foregroundColor value must be a string.",
+                f"foregroundColor value at index {index} must be a string.",
+                index,
+            )
 
         if "id" not in fields:
             continue
@@ -216,25 +213,18 @@ def validate_foreground_shape(foreground_color: object) -> list[Finding]:
         identifier = fields.get("id")
 
         if not isinstance(identifier, str) or not identifier.strip():
-            return [
-                _finding(
-                    "foregroundColor",
-                    "foregroundColor id must be a non-empty string.",
-                    f"foregroundColor id at index {index} must be a non-empty string.",
-                    index,
-                )
-            ]
+            return _shape_failure(
+                "foregroundColor id must be a non-empty string.",
+                f"foregroundColor id at index {index} must be a non-empty string.",
+                index,
+            )
 
         if identifier in seen:
-            return [
-                _finding(
-                    "foregroundColor",
-                    f"Duplicate foregroundColor id: {identifier}.",
-                    None,
-                    index,
-                    identifier,
-                )
-            ]
+            return _shape_failure(
+                f"Duplicate foregroundColor id: {identifier}.",
+                index=index,
+                identifier=identifier,
+            )
 
         seen.add(identifier)
 
