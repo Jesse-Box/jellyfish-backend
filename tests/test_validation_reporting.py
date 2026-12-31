@@ -8,10 +8,8 @@ ERROR_BASELINE_PATH = os.path.join(
 )
 
 
-def load_error_baseline():
-    with open(ERROR_BASELINE_PATH) as handle:
-        baseline = json.load(handle)
-    return baseline
+with open(ERROR_BASELINE_PATH) as handle:
+    ERROR_BASELINE = json.load(handle)
 
 
 def send(client, case):
@@ -36,7 +34,7 @@ def named(background, foregrounds):
 
 
 @pytest.mark.parametrize(
-    "case", load_error_baseline(), ids=[c["name"] for c in load_error_baseline()]
+    "case", ERROR_BASELINE, ids=[c["name"] for c in ERROR_BASELINE]
 )
 def test_error_prose_is_byte_identical_to_main(client, case):
     response = send(client, case)
@@ -216,11 +214,13 @@ SHORT_CIRCUIT_CASES = [
     "nonstr-value",
 ]
 
+SHORT_CIRCUIT_BASELINE = [c for c in ERROR_BASELINE if c["name"] in SHORT_CIRCUIT_CASES]
+
 
 @pytest.mark.parametrize(
     "case",
-    [c for c in load_error_baseline() if c["name"] in SHORT_CIRCUIT_CASES],
-    ids=[c["name"] for c in load_error_baseline() if c["name"] in SHORT_CIRCUIT_CASES],
+    SHORT_CIRCUIT_BASELINE,
+    ids=[c["name"] for c in SHORT_CIRCUIT_BASELINE],
 )
 def test_short_circuit_cases_report_a_single_entry(client, case):
     response = send(client, case)
@@ -230,7 +230,7 @@ def test_short_circuit_cases_report_a_single_entry(client, case):
 
 
 def test_errors_first_entry_always_matches_error(client):
-    for case in load_error_baseline():
+    for case in ERROR_BASELINE:
         response = send(client, case)
         body = response.get_json()
 
