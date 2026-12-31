@@ -301,11 +301,9 @@ def validate_background(background_color: object, color_format: str) -> list[Fin
                 "backgroundColor",
                 failure.message,
                 background_color,
-                _locate("backgroundColor", None, failure.message),
-                None,
-                None,
-                failure.reason,
-                failure.channel,
+                prose=_locate("backgroundColor", None, failure.message),
+                reason=failure.reason,
+                channel=failure.channel,
             )
             for failure in failures
         ]
@@ -317,10 +315,8 @@ def validate_background(background_color: object, color_format: str) -> list[Fin
                 "backgroundColor",
                 message,
                 background_color,
-                _locate("backgroundColor", None, message),
-                None,
-                None,
-                "not-opaque",
+                prose=_locate("backgroundColor", None, message),
+                reason="not-opaque",
             )
         ]
 
@@ -339,11 +335,11 @@ def validate_foreground_list(
                     "foregroundColor",
                     failure.message,
                     color,
-                    _locate("foregroundColor", index, failure.message),
-                    index,
-                    identifier,
-                    failure.reason,
-                    failure.channel,
+                    prose=_locate("foregroundColor", index, failure.message),
+                    index=index,
+                    identifier=identifier,
+                    reason=failure.reason,
+                    channel=failure.channel,
                 )
             )
 
