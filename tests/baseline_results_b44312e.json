@@ -149,9 +149,9 @@
     "results": [
       {
         "original": "#808080",
-        "translucent": "#00000080",
+        "translucent": "#0000007f",
         "rgbaValues": {
-          "a": 0.5,
+          "a": 0.498039,
           "b": 0,
           "g": 0,
           "r": 0
@@ -166,12 +166,12 @@
     "results": [
       {
         "original": "#336699",
-        "translucent": "#02427fcc",
+        "translucent": "#00407eca",
         "rgbaValues": {
-          "a": 0.8,
-          "b": 127,
-          "g": 66,
-          "r": 2
+          "a": 0.792157,
+          "b": 126,
+          "g": 64,
+          "r": 0
         }
       }
     ]

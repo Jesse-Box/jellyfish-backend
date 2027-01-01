@@ -102,7 +102,7 @@ def test_rgba_values_keeps_its_name_shape_and_precision(post_colors):
 
     result = response.get_json()["results"][0]
     assert "rgbaValues" in result
-    assert result["rgbaValues"] == {"r": 253, "g": 253, "b": 253, "a": 0.87}
+    assert result["rgbaValues"] == {"r": 255, "g": 255, "b": 255, "a": 0.862745}
     assert "translucentValues" not in result
 
 

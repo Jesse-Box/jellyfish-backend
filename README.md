@@ -59,6 +59,11 @@ Also accepted:
 - Opacity, as a fourth value or after a slash — `rgb(255 0 0 / 50%)`. A colour that already has opacity is returned unchanged, with no translucent equivalent calculated.
 - `backgroundColor` must be fully opaque.
 
+A `#rrggbbaa` string carries opacity in 8 bits, so under `colorFormat: "hex"` a
+calculated opacity is a multiple of 1/255 and `rgbaValues.a` reports the value
+the string encodes — `0.498039`, not `0.5`. The other formats write opacity as a
+decimal, so a calculated opacity comes back in hundredths.
+
 ### A single colour
 
 ```bash
@@ -74,12 +79,12 @@ curl -X POST http://127.0.0.1:5000/api/colors/ \
     {
       "original": "#808080",
       "rgbaValues": {
-        "a": 0.5,
+        "a": 0.498039,
         "b": 0,
         "g": 0,
         "r": 0
       },
-      "translucent": "#00000080"
+      "translucent": "#0000007f"
     }
   ],
   "status": "success"

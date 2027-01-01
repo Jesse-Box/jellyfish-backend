@@ -97,7 +97,7 @@ def test_six_digit_translucent_hex_returns_eight_digit_hex(post_colors):
     response = post_colors("#dcdcdc", background="#000000")
 
     assert response.status_code == 200, response.get_json()
-    assert response.get_json()["results"][0]["translucent"] == "#fdfdfdde"
+    assert response.get_json()["results"][0]["translucent"] == "#ffffffdc"
 
 
 def test_translucent_hex_alpha_quantisation_is_bounded(post_colors):
@@ -111,16 +111,20 @@ def test_translucent_hex_alpha_quantisation_is_bounded(post_colors):
     assert abs(recovered - result["rgbaValues"]["a"]) <= ALPHA_QUANTISATION_BOUND
 
 
-def test_translucent_hex_leaves_rgba_values_unquantised(post_colors):
+def test_translucent_hex_reports_the_alpha_it_encodes(post_colors):
     response = post_colors("#dcdcdc", background="#000000")
 
     assert response.status_code == 200, response.get_json()
-    assert response.get_json()["results"][0]["rgbaValues"] == {
-        "r": 253,
-        "g": 253,
-        "b": 253,
-        "a": 0.87,
+
+    result = response.get_json()["results"][0]
+    assert result["rgbaValues"] == {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 0.862745,
     }
+    assert result["translucent"] == "#ffffffdc"
+    assert int(result["translucent"][-2:], 16) == round(result["rgbaValues"]["a"] * 255)
 
 
 @pytest.mark.parametrize(

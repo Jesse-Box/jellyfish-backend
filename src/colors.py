@@ -25,6 +25,13 @@ class ColorResult(TypedDict):
     id: NotRequired[str]
 
 
+_DEFAULT_ALPHA_STEPS = 100
+_EIGHT_BIT_ALPHA_STEPS = 255
+_ALPHA_DECIMALS = 6
+
+_ALPHA_STEPS_BY_FORMAT: dict[str | None, int] = {"hex": _EIGHT_BIT_ALPHA_STEPS}
+
+
 class ForegroundEntry(NamedTuple):
     value: str
     id: str | None = None
@@ -65,8 +72,16 @@ def blend_channel(bg: float, fg: float, alpha: float) -> int:
     return round(alpha * fg + (1 - alpha) * bg)
 
 
+def _reported(match: list[float] | None) -> list[float] | None:
+    if match is None:
+        return None
+
+    r, g, b, alpha = match
+    return [r, g, b, 1 if alpha == 1.0 else round(alpha, _ALPHA_DECIMALS)]
+
+
 def find_best_rgba_match(
-    target_rgb: RGB, background_rgb: RGB, alpha_steps: int = 100
+    target_rgb: RGB, background_rgb: RGB, alpha_steps: int = _DEFAULT_ALPHA_STEPS
 ) -> list[float] | None:
     best_match = None
     min_error = float("inf")
@@ -107,15 +122,11 @@ def find_best_rgba_match(
 
                     if error < min_error or breaks_tie_with_more_alpha:
                         min_error = error
-                        # 1.0 lands as 1, matching parseFloat(alpha.toFixed(2))
-                        alpha_formatted = float(f"{alpha:.2f}")
-                        if alpha_formatted == 1.0:
-                            alpha_formatted = 1
-                        best_match = [r, g, b, alpha_formatted]
+                        best_match = [r, g, b, alpha]
 
                     if error == 0:
-                        return best_match
-    return best_match
+                        return _reported(best_match)
+    return _reported(best_match)
 
 
 def calculate_transparent_colors(
@@ -149,9 +160,13 @@ def calculate_transparent_colors(
                 "rgbaValues": {"r": r, "g": g, "b": b, "a": round(alpha, 3)},
             }
         else:
-            match = find_best_rgba_match((target_r, target_g, target_b), background_rgb)
-            r, g, b, a = cast(RGBA, match)
             fmt = normalize_format(detect_format(color))
+            match = find_best_rgba_match(
+                (target_r, target_g, target_b),
+                background_rgb,
+                _ALPHA_STEPS_BY_FORMAT.get(fmt, _DEFAULT_ALPHA_STEPS),
+            )
+            r, g, b, a = cast(RGBA, match)
             result = {
                 "original": color,
                 "translucent": rgb_to_format(r, g, b, a, fmt, original=color),

@@ -91,7 +91,7 @@ def test_transparent_and_solid_foregrounds_can_be_mixed(post_colors):
 
     first, second = response.get_json()["results"]
     assert first["translucent"] == "#3b82f680"
-    assert second["rgbaValues"] == {"r": 0, "g": 0, "b": 0, "a": 0.5}
+    assert second["rgbaValues"] == {"r": 0, "g": 0, "b": 0, "a": 0.498039}
 
 
 @pytest.mark.parametrize("background", ["#ffffff80", "#fff8"])
