@@ -1,4 +1,9 @@
+import random
+import re
+
 import pytest
+
+from src.parsers import rgb_to_format
 
 SOLVER_CASES = {
     "named": ("black", "gainsboro"),
@@ -189,3 +194,60 @@ def test_already_translucent_input_is_echoed_verbatim(post_colors):
     result = response.get_json()["results"][0]
     assert result["translucent"] == submitted
     assert result["original"] == submitted
+
+
+PADDING_SEED = 20270103
+PADDING_SIZE = 1200
+
+# Every number in a returned colour, so the check cannot miss a slot.
+NUMBER = re.compile(r"-?\d+\.?\d*")
+
+NUMERIC_FORMATS = ("rgb", "hsl", "hwb", "lab", "lch", "oklab", "oklch")
+
+
+def padded(written):
+    """Numbers carrying zeros that say nothing, or a sign on nothing."""
+    return [
+        token
+        for token in NUMBER.findall(written)
+        if (("." in token and token.endswith("0")) or token == "-0")
+    ]
+
+
+@pytest.mark.parametrize("color_format", NUMERIC_FORMATS, ids=NUMERIC_FORMATS)
+def test_no_returned_number_carries_trailing_zeros(color_format):
+    rng = random.Random(PADDING_SEED)
+    colours = [
+        (rng.randrange(256), rng.randrange(256), rng.randrange(256))
+        for _ in range(PADDING_SIZE)
+    ]
+    # the achromatic and saturated ends are where the padding used to show
+    colours += [(v, v, v) for v in range(0, 256, 5)]
+    colours += [(255, 0, 0), (0, 255, 0), (0, 0, 255), (0, 0, 0), (255, 255, 255)]
+
+    offenders = []
+    for rgb in colours:
+        for alpha in (1, 0.87):
+            written = rgb_to_format(*rgb, alpha, color_format, original=None)
+            padding = padded(written)
+            if padding:
+                offenders.append({"rgb": rgb, "written": written, "padding": padding})
+
+    assert offenders == [], f"{len(offenders)} padded: {offenders[:3]}"
+
+
+@pytest.mark.parametrize("color_format", ("oklab", "oklch"), ids=("oklab", "oklch"))
+def test_percentage_lightness_carries_no_trailing_zeros(color_format):
+    written = rgb_to_format(
+        255, 0, 0, 1, color_format, original=f"{color_format}(50% 0 0)"
+    )
+
+    assert "%" in written, written
+    assert padded(written) == [], written
+
+
+@pytest.mark.parametrize("color_format", list(OWN_SPELLING), ids=list(OWN_SPELLING))
+def test_the_route_returns_unpadded_numbers(post_colors, color_format):
+    result = solved(post_colors, color_format)
+
+    assert padded(result["translucent"]) == [], result
