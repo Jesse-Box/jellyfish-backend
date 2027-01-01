@@ -64,20 +64,30 @@ def _record_accuracy(
 ) -> None:
     """Report how faithfully the response reproduced the colours it was asked for.
 
-    The metric carries the numbers and the declared format, not the colours.
+    One error reading per colour, so the percentiles describe the colours the
+    service returns rather than one summary per request, and a solved/exact
+    pair so the share that came back faithful can be read as a rate. The
+    metrics carry the numbers and the declared format, not the colours.
     """
     try:
-        errors = composite_errors(entries, results, background_color)
-        if not errors:
+        distances = composite_errors(entries, results, background_color)
+        if not distances:
             return
 
         attributes = {"color_format": color_format}
-        sentry_sdk.metrics.count("color.solved", len(errors), attributes=attributes)
-        sentry_sdk.metrics.distribution(
-            "color.composite_error", max(errors), attributes=attributes
+        sentry_sdk.metrics.count("color.solved", len(distances), attributes=attributes)
+        sentry_sdk.metrics.count(
+            "color.exact",
+            sum(1 for distance in distances if distance == 0),
+            attributes=attributes,
         )
-    except Exception as error:  # noqa: BLE001 - telemetry must not fail the request
-        sentry_sdk.capture_exception(error)
+
+        for distance in distances:
+            sentry_sdk.metrics.distribution(
+                "color.composite_error", distance, attributes=attributes
+            )
+    except Exception as failure:  # noqa: BLE001 - telemetry must not fail the request
+        sentry_sdk.capture_exception(failure)
 
 
 @jellyfish.route("/api/colors/", methods=["POST"], strict_slashes=False)
