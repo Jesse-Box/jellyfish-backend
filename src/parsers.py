@@ -597,7 +597,7 @@ def rgb_to_format(
 
     if fmt == "hwb":
         h, w, bk = _rgb_to_hwb(r, g, b)
-        return f"hwb({h:.1f} {w * 100:.1f}% {bk * 100:.1f}%{alpha_str})"
+        return f"hwb({h:.3f} {w * 100:.3f}% {bk * 100:.3f}%{alpha_str})"
 
     if fmt == "lab":
         L, av, bv = _rgb_to_lab(r, g, b)
@@ -609,10 +609,10 @@ def rgb_to_format(
 
     if fmt == "oklch":
         L, C, H = _rgb_to_oklch(r, g, b)
-        return f"oklch({_ok_lightness(L, fmt, original)} {C:.4f} {H:.3f}{alpha_str})"
+        return f"oklch({_ok_lightness(L, fmt, original)} {C:.6f} {H:.3f}{alpha_str})"
 
     if fmt == "oklab":
         L, av, bv = _rgb_to_oklab(r, g, b)
-        return f"oklab({_ok_lightness(L, fmt, original)} {av:.4f} {bv:.4f}{alpha_str})"
+        return f"oklab({_ok_lightness(L, fmt, original)} {av:.6f} {bv:.6f}{alpha_str})"
 
     raise ValueError(f"Unsupported format: {fmt}")
