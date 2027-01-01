@@ -57,16 +57,8 @@ def foreground_entries(foreground_color: object) -> list[ForegroundEntry]:
     return entries
 
 
-def _as_entries(
-    foreground_colors: str | list[str] | list[ForegroundEntry],
-) -> list[ForegroundEntry]:
-    if isinstance(foreground_colors, str):
-        return [ForegroundEntry(foreground_colors)]
-
-    return [
-        item if isinstance(item, ForegroundEntry) else ForegroundEntry(item)
-        for item in foreground_colors
-    ]
+def _clamp_channel(value: int) -> int:
+    return max(0, min(255, value))
 
 
 def blend_channel(bg: float, fg: float, alpha: float) -> int:
@@ -79,50 +71,44 @@ def find_best_rgba_match(
     best_match = None
     min_error = float("inf")
 
-    for i in range(1, alpha_steps + 1):
-        alpha = i / alpha_steps
+    for step in range(1, alpha_steps + 1):
+        alpha = step / alpha_steps
 
-        # Calculate optimal foreground RGB mathematically for this alpha
-        optimal_fg = []
-        for j in range(3):
-            # Solve: target = alpha * fg + (1 - alpha) * bg
-            # Therefore: fg = (target - (1 - alpha) * bg) / alpha
-            fg_exact = (target_rgb[j] - (1 - alpha) * background_rgb[j]) / alpha
-            optimal_fg.append(fg_exact)
+        # The exact foreground this alpha would need, by solving
+        # target = alpha * fg + (1 - alpha) * bg for fg
+        optimal_fg = [
+            (target_rgb[channel] - (1 - alpha) * background_rgb[channel]) / alpha
+            for channel in range(3)
+        ]
+        center = [_clamp_channel(round(value)) for value in optimal_fg]
 
-        # Find the nearest integer RGB values to test
-        # We'll test a small 3x3x3 grid around the optimal point
-        center_r = max(0, min(255, round(optimal_fg[0])))
-        center_g = max(0, min(255, round(optimal_fg[1])))
-        center_b = max(0, min(255, round(optimal_fg[2])))
-
-        # Test candidates in a 3x3x3 grid around the center
         for r_offset in [-1, 0, 1]:
             for g_offset in [-1, 0, 1]:
                 for b_offset in [-1, 0, 1]:
-                    r = max(0, min(255, center_r + r_offset))
-                    g = max(0, min(255, center_g + g_offset))
-                    b = max(0, min(255, center_b + b_offset))
+                    r = _clamp_channel(center[0] + r_offset)
+                    g = _clamp_channel(center[1] + g_offset)
+                    b = _clamp_channel(center[2] + b_offset)
 
                     blended = [
                         blend_channel(background_rgb[0], r, alpha),
                         blend_channel(background_rgb[1], g, alpha),
                         blend_channel(background_rgb[2], b, alpha),
                     ]
+                    error = sum(
+                        pow(blended[channel] - target_rgb[channel], 2)
+                        for channel in range(3)
+                    )
 
-                    error = 0
-                    for idx, val in enumerate(blended):
-                        error += pow(val - target_rgb[idx], 2)
+                    breaks_tie_with_more_alpha = (
+                        best_match is not None
+                        and error == min_error
+                        and alpha > best_match[3]
+                    )
 
-                    if error < min_error or (
-                        error == min_error and alpha > best_match[3]
-                        if best_match
-                        else False
-                    ):
+                    if error < min_error or breaks_tie_with_more_alpha:
                         min_error = error
-                        # Match JavaScript's parseFloat(alpha.toFixed(2))
+                        # 1.0 lands as 1, matching parseFloat(alpha.toFixed(2))
                         alpha_formatted = float(f"{alpha:.2f}")
-                        # Format 1.0 as 1 to match JavaScript
                         if alpha_formatted == 1.0:
                             alpha_formatted = 1
                         best_match = [r, g, b, alpha_formatted]
@@ -133,15 +119,15 @@ def find_best_rgba_match(
 
 
 def calculate_transparent_colors(
-    foreground_colors: str | list[str] | list[ForegroundEntry],
+    foreground_colors: list[ForegroundEntry],
     background_color: str,
 ) -> list[ColorResult]:
     """
     Calculate transparent RGBA values for given foreground colors against a background.
 
     Args:
-        foreground_colors: a color string, a list of them, or a list of entries each
-            pairing a color with an optional client-supplied id
+        foreground_colors: entries each pairing a color with an optional
+            client-supplied id
         background_color: str - background color (any supported format)
 
     Returns:
@@ -151,7 +137,7 @@ def calculate_transparent_colors(
     background_rgb = parse_to_rgb(background_color)
     results: list[ColorResult] = []
 
-    for entry in _as_entries(foreground_colors):
+    for entry in foreground_colors:
         color = entry.value
         target_r, target_g, target_b, alpha = parse_color(color)
 

@@ -312,6 +312,30 @@ def _gamma(c):
     return 1.055 * (c ** (1 / 2.4)) - 0.055
 
 
+def _srgb_to_linear(r, g, b):
+    """r, g, b 0-255 → linear light triple."""
+    return _linearize(r / 255), _linearize(g / 255), _linearize(b / 255)
+
+
+def _linear_to_srgb(r, g, b):
+    """Linear light triple → (r, g, b) 0-255."""
+    return (
+        _clamp(round(_gamma(r) * 255)),
+        _clamp(round(_gamma(g) * 255)),
+        _clamp(round(_gamma(b) * 255)),
+    )
+
+
+def _to_polar(a, b):
+    """Rectangular a/b axes → (chroma, hue degrees [0,360))."""
+    return math.sqrt(a**2 + b**2), math.degrees(math.atan2(b, a)) % 360
+
+
+def _from_polar(c, h):
+    """(chroma, hue degrees) → rectangular a/b axes."""
+    return c * math.cos(math.radians(h)), c * math.sin(math.radians(h))
+
+
 # ── RGB ↔ HSL ─────────────────────────────────────────────────────────────────
 
 
@@ -358,15 +382,14 @@ def _rgb_to_hsl(r, g, b):
 
 def _hwb_to_rgb(h, w, b):
     """h [0,360), w [0,1], b [0,1] → (r, g, b) 0-255."""
-    w_, b_ = w, b
-    if w_ + b_ >= 1:
-        grey = round(w_ / (w_ + b_) * 255)
+    if w + b >= 1:
+        grey = round(w / (w + b) * 255)
         return grey, grey, grey
-    r, g, bv = _hsl_to_rgb(h, 1.0, 0.5)
-    r = round(r / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    g = round(g / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    bv = round(bv / 255 * (1 - w_ - b_) * 255 + w_ * 255)
-    return r, g, bv
+    hue_room = 1 - w - b
+    return tuple(
+        round(channel / 255 * hue_room * 255 + w * 255)
+        for channel in _hsl_to_rgb(h, 1.0, 0.5)
+    )
 
 
 def _rgb_to_hwb(r, g, b):
@@ -381,7 +404,7 @@ def _rgb_to_hwb(r, g, b):
 
 
 def _rgb_to_xyz(r, g, b):
-    r_, g_, b_ = _linearize(r / 255), _linearize(g / 255), _linearize(b / 255)
+    r_, g_, b_ = _srgb_to_linear(r, g, b)
     x = 0.4124564 * r_ + 0.3575761 * g_ + 0.1804375 * b_
     y = 0.2126729 * r_ + 0.7151522 * g_ + 0.0721750 * b_
     z = 0.0193339 * r_ + 0.1191920 * g_ + 0.9503041 * b_
@@ -392,11 +415,7 @@ def _xyz_to_rgb(x, y, z):
     r_ = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z
     g_ = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z
     b_ = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z
-    return (
-        _clamp(round(_gamma(r_) * 255)),
-        _clamp(round(_gamma(g_) * 255)),
-        _clamp(round(_gamma(b_) * 255)),
-    )
+    return _linear_to_srgb(r_, g_, b_)
 
 
 # ── RGB ↔ Lab ─────────────────────────────────────────────────────────────────
@@ -437,22 +456,18 @@ def _lab_to_rgb(L, a, b):
 
 def _rgb_to_lch(r, g, b):
     L, a, bv = _rgb_to_lab(r, g, b)
-    C = math.sqrt(a**2 + bv**2)
-    H = math.degrees(math.atan2(bv, a)) % 360
-    return L, C, H
+    return (L, *_to_polar(a, bv))
 
 
 def _lch_to_rgb(L, C, H):
-    a = C * math.cos(math.radians(H))
-    b = C * math.sin(math.radians(H))
-    return _lab_to_rgb(L, a, b)
+    return _lab_to_rgb(L, *_from_polar(C, H))
 
 
 # ── RGB ↔ OKLab / OKLCh ──────────────────────────────────────────────────────
 
 
 def _rgb_to_oklab(r, g, b):
-    r_, g_, b_ = _linearize(r / 255), _linearize(g / 255), _linearize(b / 255)
+    r_, g_, b_ = _srgb_to_linear(r, g, b)
     l = 0.4122214708 * r_ + 0.5363325363 * g_ + 0.0514459929 * b_
     m = 0.2119034982 * r_ + 0.6806995451 * g_ + 0.1073969566 * b_
     s = 0.0883024619 * r_ + 0.2817188376 * g_ + 0.6299787005 * b_
@@ -471,24 +486,16 @@ def _oklab_to_rgb(L, a, b):
     r_ = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
     g_ = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
     b_ = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-    return (
-        _clamp(round(_gamma(r_) * 255)),
-        _clamp(round(_gamma(g_) * 255)),
-        _clamp(round(_gamma(b_) * 255)),
-    )
+    return _linear_to_srgb(r_, g_, b_)
 
 
 def _rgb_to_oklch(r, g, b):
     L, a, bv = _rgb_to_oklab(r, g, b)
-    C = math.sqrt(a**2 + bv**2)
-    H = math.degrees(math.atan2(bv, a)) % 360
-    return L, C, H
+    return (L, *_to_polar(a, bv))
 
 
 def _oklch_to_rgb(L, C, H):
-    a = C * math.cos(math.radians(H))
-    b = C * math.sin(math.radians(H))
-    return _oklab_to_rgb(L, a, b)
+    return _oklab_to_rgb(L, *_from_polar(C, H))
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -548,6 +555,14 @@ def parse_to_rgb(color: str) -> RGB:
     return parse_color(color)[:3]
 
 
+def _ok_lightness(lightness: float, fmt: str, original: str | None) -> str:
+    """OKLab/OKLCh lightness, as a percentage when the input wrote one."""
+    wrote_percent = original and re.match(
+        rf"{fmt}\(\s*[\d.]+%", original, re.IGNORECASE
+    )
+    return f"{lightness * 100:.2f}%" if wrote_percent else f"{lightness:.4f}"
+
+
 def rgb_to_format(
     r: int, g: int, b: int, a: float, fmt: str | None, original: str | None = None
 ) -> str:
@@ -594,18 +609,10 @@ def rgb_to_format(
 
     if fmt == "oklch":
         L, C, H = _rgb_to_oklch(r, g, b)
-        use_percent = original and re.match(
-            r"oklch\(\s*[\d.]+%", original, re.IGNORECASE
-        )
-        l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
-        return f"oklch({l_str} {C:.4f} {H:.3f}{alpha_str})"
+        return f"oklch({_ok_lightness(L, fmt, original)} {C:.4f} {H:.3f}{alpha_str})"
 
     if fmt == "oklab":
         L, av, bv = _rgb_to_oklab(r, g, b)
-        use_percent = original and re.match(
-            r"oklab\(\s*[\d.]+%", original, re.IGNORECASE
-        )
-        l_str = f"{L * 100:.2f}%" if use_percent else f"{L:.4f}"
-        return f"oklab({l_str} {av:.4f} {bv:.4f}{alpha_str})"
+        return f"oklab({_ok_lightness(L, fmt, original)} {av:.4f} {bv:.4f}{alpha_str})"
 
     raise ValueError(f"Unsupported format: {fmt}")
