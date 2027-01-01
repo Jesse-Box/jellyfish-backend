@@ -76,15 +76,8 @@ def test_unexpected_failure_is_reported_to_sentry(
     assert str(reported) == SECRET_DETAIL
 
 
-def test_validation_errors_keep_their_specific_messages(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "hex",
-            "backgroundColor": "#ffffff",
-            "foregroundColor": "banana",
-        },
-    )
+def test_validation_errors_keep_their_specific_messages(post_colors):
+    response = post_colors("banana", color_format="hex")
 
     assert response.status_code == 400
     assert response.get_json()["error"] == (

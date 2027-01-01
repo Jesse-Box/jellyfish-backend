@@ -54,17 +54,10 @@ def test_every_example_validates_and_detects_back_to_its_own_format(color_format
 
 
 @pytest.mark.parametrize("color_format", list(COLOR_FORMATS), ids=list(COLOR_FORMATS))
-def test_every_example_is_accepted_by_the_colors_endpoint(client, color_format):
+def test_every_example_is_accepted_by_the_colors_endpoint(post_colors, color_format):
     example = COLOR_FORMAT_EXAMPLES[color_format]
 
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": color_format,
-            "backgroundColor": example,
-            "foregroundColor": example,
-        },
-    )
+    response = post_colors(example, background=example, color_format=color_format)
 
     assert response.status_code == 200, response.get_json()
 
@@ -117,15 +110,8 @@ def test_post_is_not_allowed(client):
     assert client.post("/api/formats/").status_code == 405
 
 
-def test_colors_endpoint_is_untouched(client):
-    response = client.post(
-        "/api/colors/",
-        json={
-            "colorFormat": "hex",
-            "backgroundColor": "#ffffff",
-            "foregroundColor": "#808080",
-        },
-    )
+def test_colors_endpoint_is_untouched(post_colors):
+    response = post_colors("#808080")
 
     assert response.status_code == 200
     assert response.get_json()["results"][0]["original"] == "#808080"
