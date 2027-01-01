@@ -129,6 +129,38 @@ def find_best_rgba_match(
     return _reported(best_match)
 
 
+def composite_errors(
+    foreground_colors: list[ForegroundEntry],
+    results: list[ColorResult],
+    background_color: str,
+) -> list[int]:
+    """How far each solved colour lands from the colour that was asked for.
+
+    One channel distance per result, zero when the returned string composites
+    back to the requested colour exactly. A foreground that already carries
+    opacity is echoed rather than solved, so it has no solution to be accurate
+    about and contributes nothing.
+    """
+    background_rgb = parse_to_rgb(background_color)
+    errors = []
+
+    for entry, result in zip(foreground_colors, results):
+        target_r, target_g, target_b, alpha = parse_color(entry.value)
+        if alpha < 1:
+            continue
+
+        r, g, b, returned_alpha = parse_color(result["translucent"])
+        errors.append(
+            max(
+                abs(blend_channel(background_rgb[0], r, returned_alpha) - target_r),
+                abs(blend_channel(background_rgb[1], g, returned_alpha) - target_g),
+                abs(blend_channel(background_rgb[2], b, returned_alpha) - target_b),
+            )
+        )
+
+    return errors
+
+
 def calculate_transparent_colors(
     foreground_colors: list[ForegroundEntry],
     background_color: str,

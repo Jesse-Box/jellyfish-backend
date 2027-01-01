@@ -2,7 +2,13 @@ import sentry_sdk
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
-from .colors import calculate_transparent_colors, foreground_entries
+from .colors import (
+    ColorResult,
+    ForegroundEntry,
+    calculate_transparent_colors,
+    composite_errors,
+    foreground_entries,
+)
 from .parsers import describe_formats
 from .validation import (
     Finding,
@@ -48,6 +54,40 @@ def _error_response(findings: list[Finding]) -> tuple[Response, int]:
             "status": "error",
         }
     ), 400
+
+
+def _record_accuracy(
+    entries: list[ForegroundEntry],
+    results: list[ColorResult],
+    background_color: str,
+    color_format: str,
+) -> None:
+    """Report how faithfully the response reproduced the colours it was asked for.
+
+    One error reading per colour, so the percentiles describe the colours the
+    service returns rather than one summary per request, and a solved/exact
+    pair so the share that came back faithful can be read as a rate. The
+    metrics carry the numbers and the declared format, not the colours.
+    """
+    try:
+        distances = composite_errors(entries, results, background_color)
+        if not distances:
+            return
+
+        attributes = {"color_format": color_format}
+        sentry_sdk.metrics.count("color.solved", len(distances), attributes=attributes)
+        sentry_sdk.metrics.count(
+            "color.exact",
+            sum(1 for distance in distances if distance == 0),
+            attributes=attributes,
+        )
+
+        for distance in distances:
+            sentry_sdk.metrics.distribution(
+                "color.composite_error", distance, attributes=attributes
+            )
+    except Exception as failure:  # noqa: BLE001 - telemetry must not fail the request
+        sentry_sdk.capture_exception(failure)
 
 
 @jellyfish.route("/api/colors/", methods=["POST"], strict_slashes=False)
@@ -115,10 +155,11 @@ def process_colors() -> Response | tuple[Response, int]:
             return _error_response(findings)
 
         # Calculate transparent colors
+        entries = foreground_entries(foreground_color)
         with sentry_sdk.start_transaction(name="calculate_transparent_colors"):
-            results = calculate_transparent_colors(
-                foreground_entries(foreground_color), background_color
-            )
+            results = calculate_transparent_colors(entries, background_color)
+
+        _record_accuracy(entries, results, background_color, color_format)
 
         return jsonify(
             {
