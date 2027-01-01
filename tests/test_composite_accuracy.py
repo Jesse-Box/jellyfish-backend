@@ -41,20 +41,10 @@ BACKGROUNDS = {"white": WHITE, "black": BLACK}
 
 COLOR_FORMATS = list(WHITE)
 
-# Formats that serialise every channel losslessly, so a reparsed string
-# recomposites to the colour it was solved for.
-EXACT_FORMATS = ("hex", "rgb", "hsl", "lab", "lch")
-
-# hwb writes whiteness and blackness to one decimal place, oklab its axes to
-# four and oklch its hue to three, so a reparsed string can sit one unit from
-# the colour it was solved for.
-QUANTISED_FORMATS = ("hwb", "oklab", "oklch")
-
-CHANNEL_TOLERANCE = 1
-
-# Guards the rate as well as the size of the drift, since a bound alone would
-# still pass if every case started drifting. No format sits below 98.3% here.
-EXACT_RATE_FLOOR = 0.95
+# Colours used to check that a format's own serialisation is lossless,
+# independent of the route and the solver.
+ROUND_TRIP_SEED = 20270102
+ROUND_TRIP_SIZE = 1500
 
 _SOLVED: dict[tuple[str, str], list[tuple[tuple[int, int, int], dict]]] = {}
 
@@ -132,7 +122,7 @@ def drifts(client, color_format, background):
     return off
 
 
-@pytest.mark.parametrize("color_format", EXACT_FORMATS, ids=EXACT_FORMATS)
+@pytest.mark.parametrize("color_format", COLOR_FORMATS, ids=COLOR_FORMATS)
 @pytest.mark.parametrize("background", list(BACKGROUNDS), ids=list(BACKGROUNDS))
 def test_translucent_string_reproduces_the_colour_exactly(
     client, color_format, background
@@ -142,26 +132,6 @@ def test_translucent_string_reproduces_the_colour_exactly(
     assert off == [], (
         f"{len(off)}/{SAMPLE_SIZE} {color_format} results did not reproduce their "
         f"colour on {background}; first: {off[:3]}"
-    )
-
-
-@pytest.mark.parametrize("color_format", QUANTISED_FORMATS, ids=QUANTISED_FORMATS)
-@pytest.mark.parametrize("background", list(BACKGROUNDS), ids=list(BACKGROUNDS))
-def test_quantised_string_stays_within_one_channel_unit(
-    client, color_format, background
-):
-    off = drifts(client, color_format, BACKGROUNDS[background][color_format])
-
-    too_far = [case for case in off if case["delta"] > CHANNEL_TOLERANCE]
-    assert too_far == [], (
-        f"{color_format} on {background} drifted more than {CHANNEL_TOLERANCE}: "
-        f"{too_far[:3]}"
-    )
-
-    exact_rate = (SAMPLE_SIZE - len(off)) / SAMPLE_SIZE
-    assert exact_rate >= EXACT_RATE_FLOOR, (
-        f"{color_format} on {background} reproduced {exact_rate:.1%} of its colours "
-        f"exactly, below the {EXACT_RATE_FLOOR:.0%} floor; first drifts: {off[:3]}"
     )
 
 
@@ -203,3 +173,54 @@ def test_hex_alpha_byte_is_the_alpha_rgba_values_reports(client, background):
             )
 
     assert disagreed == [], disagreed
+
+
+def round_trip_colours():
+    rng = random.Random(ROUND_TRIP_SEED)
+    sampled = [
+        (rng.randrange(256), rng.randrange(256), rng.randrange(256))
+        for _ in range(ROUND_TRIP_SIZE)
+    ]
+    edges = [0, 1, 2, 127, 128, 129, 253, 254, 255]
+    return sampled + [(r, g, b) for r in edges for g in edges for b in edges]
+
+
+@pytest.mark.parametrize("color_format", COLOR_FORMATS, ids=COLOR_FORMATS)
+def test_every_format_round_trips_its_own_serialisation(color_format):
+    """Writing a colour then reading it back must not move it.
+
+    This is the half the solver depends on: if a format cannot carry its own
+    channels, no alpha the solver picks can make the response reproduce the
+    colour. Checked without the route so it can cover far more colours.
+    """
+    lost = []
+
+    for rgb in round_trip_colours():
+        written = rgb_to_format(*rgb, 1, color_format, original=None)
+        read_back = parse_to_rgb(written)
+        if read_back != rgb:
+            lost.append({"rgb": rgb, "written": written, "read_back": read_back})
+
+    assert lost == [], (
+        f"{len(lost)} {color_format} colours did not survive the round trip; "
+        f"first: {lost[:3]}"
+    )
+
+
+@pytest.mark.parametrize("color_format", ("oklab", "oklch"), ids=("oklab", "oklch"))
+def test_percentage_lightness_round_trips_too(color_format):
+    """The lightness branch taken when the request wrote a percentage."""
+    percent_original = f"{color_format}(50% 0 0)"
+    lost = []
+
+    for rgb in round_trip_colours():
+        written = rgb_to_format(*rgb, 1, color_format, original=percent_original)
+        assert "%" in written, written
+        read_back = parse_to_rgb(written)
+        if read_back != rgb:
+            lost.append({"rgb": rgb, "written": written, "read_back": read_back})
+
+    assert lost == [], (
+        f"{len(lost)} {color_format} colours did not survive the round trip as "
+        f"percentages; first: {lost[:3]}"
+    )
