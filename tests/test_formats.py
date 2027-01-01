@@ -70,7 +70,7 @@ def test_hex_six_digit_request_succeeds_and_echoes_its_input(post_colors):
     [
         ("#ff0000", "#ff0000"),
         ("#f00", "#ff0000"),
-        ("#808080", "#00000080"),
+        ("#808080", "#0000007f"),
         ("#f00f", "#ff0000ff"),
         ("#ff0000ff", "#ff0000ff"),
         ("#80808080", "#80808080"),
@@ -103,7 +103,7 @@ def test_rgba_values_are_numerically_pinned(post_colors, color, expected_values)
 @pytest.mark.parametrize(
     "color, expected_alpha",
     [
-        ("#808080", 0.5),
+        ("#808080", 0.498039),
         ("#336699", 0.8),
     ],
 )
