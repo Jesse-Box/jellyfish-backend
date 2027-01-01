@@ -555,12 +555,22 @@ def parse_to_rgb(color: str) -> RGB:
     return parse_color(color)[:3]
 
 
+def _trimmed(value: float, places: int) -> str:
+    """A fixed-point number without the zeros that carry nothing, nor a bare -0."""
+    written = f"{value:.{places}f}"
+    if "." in written:
+        written = written.rstrip("0").rstrip(".")
+    return "0" if written == "-0" else written
+
+
 def _ok_lightness(lightness: float, fmt: str, original: str | None) -> str:
     """OKLab/OKLCh lightness, as a percentage when the input wrote one."""
     wrote_percent = original and re.match(
         rf"{fmt}\(\s*[\d.]+%", original, re.IGNORECASE
     )
-    return f"{lightness * 100:.2f}%" if wrote_percent else f"{lightness:.4f}"
+    if wrote_percent:
+        return f"{_trimmed(lightness * 100, 2)}%"
+    return _trimmed(lightness, 4)
 
 
 def rgb_to_format(
@@ -593,26 +603,38 @@ def rgb_to_format(
 
     if fmt == "hsl":
         h, s, l = _rgb_to_hsl(r, g, b)
-        return f"hsl({h:.1f} {s * 100:.1f}% {l * 100:.1f}%{alpha_str})"
+        return (
+            f"hsl({_trimmed(h, 1)} {_trimmed(s * 100, 1)}%"
+            f" {_trimmed(l * 100, 1)}%{alpha_str})"
+        )
 
     if fmt == "hwb":
         h, w, bk = _rgb_to_hwb(r, g, b)
-        return f"hwb({h:.1f} {w * 100:.1f}% {bk * 100:.1f}%{alpha_str})"
+        return (
+            f"hwb({_trimmed(h, 3)} {_trimmed(w * 100, 3)}%"
+            f" {_trimmed(bk * 100, 3)}%{alpha_str})"
+        )
 
     if fmt == "lab":
         L, av, bv = _rgb_to_lab(r, g, b)
-        return f"lab({L:.3f} {av:.3f} {bv:.3f}{alpha_str})"
+        return f"lab({_trimmed(L, 3)} {_trimmed(av, 3)} {_trimmed(bv, 3)}{alpha_str})"
 
     if fmt == "lch":
         L, C, H = _rgb_to_lch(r, g, b)
-        return f"lch({L:.3f} {C:.3f} {H:.3f}{alpha_str})"
+        return f"lch({_trimmed(L, 3)} {_trimmed(C, 3)} {_trimmed(H, 3)}{alpha_str})"
 
     if fmt == "oklch":
         L, C, H = _rgb_to_oklch(r, g, b)
-        return f"oklch({_ok_lightness(L, fmt, original)} {C:.4f} {H:.3f}{alpha_str})"
+        return (
+            f"oklch({_ok_lightness(L, fmt, original)}"
+            f" {_trimmed(C, 6)} {_trimmed(H, 3)}{alpha_str})"
+        )
 
     if fmt == "oklab":
         L, av, bv = _rgb_to_oklab(r, g, b)
-        return f"oklab({_ok_lightness(L, fmt, original)} {av:.4f} {bv:.4f}{alpha_str})"
+        return (
+            f"oklab({_ok_lightness(L, fmt, original)}"
+            f" {_trimmed(av, 6)} {_trimmed(bv, 6)}{alpha_str})"
+        )
 
     raise ValueError(f"Unsupported format: {fmt}")
