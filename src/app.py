@@ -1,3 +1,5 @@
+from typing import Any
+
 import sentry_sdk
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
@@ -18,12 +20,17 @@ from .validation import (
     validate_request,
 )
 
-sentry_sdk.init(
-    dsn="https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
-    send_default_pii=False,
-    traces_sample_rate=1.0,
-    profiles_sample_rate=1.0,
-)
+SENTRY_OPTIONS: dict[str, Any] = {
+    "dsn": "https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
+    "send_default_pii": False,
+    "traces_sample_rate": 1.0,
+    # Profiles run while a span is open and arrive as their own chunks, so a
+    # request too short to sample inside its own transaction still lands in one.
+    "profile_session_sample_rate": 1.0,
+    "profile_lifecycle": "trace",
+}
+
+sentry_sdk.init(**SENTRY_OPTIONS)
 
 # Create Flask app
 jellyfish = Flask("jellyfish")
@@ -156,8 +163,7 @@ def process_colors() -> Response | tuple[Response, int]:
 
         # Calculate transparent colors
         entries = foreground_entries(foreground_color)
-        with sentry_sdk.start_transaction(name="calculate_transparent_colors"):
-            results = calculate_transparent_colors(entries, background_color)
+        results = calculate_transparent_colors(entries, background_color)
 
         _record_accuracy(entries, results, background_color, color_format)
 
