@@ -1,3 +1,5 @@
+from typing import Any
+
 import sentry_sdk
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
@@ -18,12 +20,36 @@ from .validation import (
     validate_request,
 )
 
-sentry_sdk.init(
-    dsn="https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
-    send_default_pii=False,
-    traces_sample_rate=1.0,
-    profiles_sample_rate=1.0,
-)
+# Values under a key matching one of these are replaced with [Filtered]. Sentry
+# scrubs its own sensitive list on top; these are the terms that carry a caller's
+# address, which the built-in list leaves alone.
+_ADDRESS_TERMS = ["forwarded", "-ip", "remote-", "via", "-user"]
+
+# data_collection opts into each category separately and defaults to collecting
+# more than this service wants, so every category is named rather than left out.
+_DATA_COLLECTION: dict[str, Any] = {
+    "user_info": False,
+    "http_bodies": [],
+    "cookies": {"mode": "denylist", "terms": _ADDRESS_TERMS},
+    "http_headers": {"request": {"mode": "denylist", "terms": _ADDRESS_TERMS}},
+    "url_query_params": {"mode": "denylist", "terms": _ADDRESS_TERMS},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "graphql": {"document": False, "variables": False},
+    "database_query_data": False,
+    "queues": False,
+}
+
+SENTRY_OPTIONS: dict[str, Any] = {
+    "dsn": "https://5a289d9c36119a97d6c4b2a0c687aa5d@o925438.ingest.us.sentry.io/4509869299073024",
+    "data_collection": _DATA_COLLECTION,
+    "traces_sample_rate": 1.0,
+    # Profiles run while a span is open and arrive as their own chunks, so a
+    # request too short to sample inside its own transaction still lands in one.
+    "profile_session_sample_rate": 1.0,
+    "profile_lifecycle": "trace",
+}
+
+sentry_sdk.init(**SENTRY_OPTIONS)
 
 # Create Flask app
 jellyfish = Flask("jellyfish")
@@ -156,8 +182,7 @@ def process_colors() -> Response | tuple[Response, int]:
 
         # Calculate transparent colors
         entries = foreground_entries(foreground_color)
-        with sentry_sdk.start_transaction(name="calculate_transparent_colors"):
-            results = calculate_transparent_colors(entries, background_color)
+        results = calculate_transparent_colors(entries, background_color)
 
         _record_accuracy(entries, results, background_color, color_format)
 
